@@ -1,0 +1,3264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>赤峰对调</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700&display=swap');
+
+:root {
+  --bg: #1a0a00;
+  --table: #0d3d1f;
+  --table-light: #155a2e;
+  --felt: #0a2e16;
+  --gold: #c9a84c;
+  --gold-light: #f0d080;
+  --red: #cc2222;
+  --red-light: #ff4444;
+  --card-bg: #fff8f0;
+  --card-shadow: rgba(0,0,0,0.6);
+  --text: #f5e6c8;
+  --text-dim: #a89060;
+  --suit-red: #cc2222;
+  --suit-black: #1a1a2e;
+  --trump-glow: rgba(201,168,76,0.4);
+  --ui-bg: rgba(10,20,10,0.85);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  font-family: 'Noto Serif SC', serif;
+  color: var(--text);
+  min-height: 100vh;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* ===== SCREENS ===== */
+#screen-start, #screen-game, #screen-result {
+  position: fixed; inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+#screen-start.active, #screen-game.active, #screen-result.active {
+  display: flex;
+}
+
+/* ===== START SCREEN ===== */
+#screen-start {
+  background: radial-gradient(ellipse at center, #1a0800 0%, #000 100%);
+}
+#screen-start::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c9a84c' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.start-title {
+  font-family: 'Ma Shan Zheng', cursive;
+  font-size: clamp(48px, 10vw, 96px);
+  color: var(--gold);
+  text-shadow: 0 0 40px rgba(201,168,76,0.6), 0 4px 8px rgba(0,0,0,0.8);
+  letter-spacing: 0.2em;
+  animation: titlePulse 3s ease-in-out infinite;
+  position: relative;
+}
+.start-subtitle {
+  font-size: 14px;
+  color: var(--text-dim);
+  letter-spacing: 0.3em;
+  margin: 8px 0 48px;
+  position: relative;
+}
+@keyframes titlePulse {
+  0%,100% { text-shadow: 0 0 40px rgba(201,168,76,0.6), 0 4px 8px rgba(0,0,0,0.8); }
+  50% { text-shadow: 0 0 80px rgba(201,168,76,0.9), 0 0 120px rgba(201,168,76,0.4), 0 4px 8px rgba(0,0,0,0.8); }
+}
+.start-cards {
+  display: flex; gap: 12px;
+  margin-bottom: 48px;
+  position: relative;
+}
+.start-card {
+  width: 60px; height: 90px;
+  background: var(--card-bg);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+  animation: cardFloat 3s ease-in-out infinite;
+}
+.start-card:nth-child(2) { animation-delay: 0.4s; }
+.start-card:nth-child(3) { animation-delay: 0.8s; }
+.start-card:nth-child(4) { animation-delay: 1.2s; }
+@keyframes cardFloat {
+  0%,100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(2deg); }
+}
+.btn-primary {
+  background: linear-gradient(135deg, #c9a84c, #e8c860);
+  color: #1a0800;
+  border: none;
+  padding: 16px 48px;
+  font-family: 'Noto Serif SC', serif;
+  font-size: 18px;
+  font-weight: 700;
+  border-radius: 4px;
+  cursor: pointer;
+  letter-spacing: 0.2em;
+  box-shadow: 0 4px 20px rgba(201,168,76,0.4);
+  transition: all 0.2s;
+  position: relative;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(201,168,76,0.6);
+}
+.btn-primary:active { transform: translateY(0); }
+
+/* ===== GAME SCREEN ===== */
+#screen-game {
+  background: radial-gradient(ellipse at center, #0d3d1f 0%, #051a0b 100%);
+  justify-content: stretch;
+  align-items: stretch;
+}
+
+/* Table felt texture */
+#screen-game::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: 
+    repeating-linear-gradient(45deg, transparent, transparent 2px, rgba(255,255,255,0.01) 2px, rgba(255,255,255,0.01) 4px),
+    repeating-linear-gradient(-45deg, transparent, transparent 2px, rgba(255,255,255,0.01) 2px, rgba(255,255,255,0.01) 4px);
+  pointer-events: none;
+}
+
+.game-layout {
+  width: 100%; height: 100%;
+  display: grid;
+  grid-template-rows: 100px 1fr 160px;
+  grid-template-columns: 90px 1fr 90px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ---- Player badges / info ---- */
+.player-badge {
+  display: flex; align-items: center; gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(201,168,76,0.2);
+  white-space: nowrap;
+  font-size: 12px;
+}
+.player-badge.on-table {
+  border-color: var(--gold);
+  background: rgba(201,168,76,0.15);
+  box-shadow: 0 0 10px rgba(201,168,76,0.25);
+}
+.player-badge.active-turn {
+  border-color: #4af;
+  background: rgba(64,170,255,0.15);
+  animation: activePulse 1s ease-in-out infinite;
+}
+@keyframes activePulse {
+  0%,100% { box-shadow: 0 0 6px rgba(64,170,255,0.3); }
+  50% { box-shadow: 0 0 18px rgba(64,170,255,0.7); }
+}
+.player-level { font-size: 15px; font-weight: 700; color: var(--gold); }
+.player-name  { font-size: 12px; color: var(--text-dim); }
+
+/* ===== TOP PLAYER ===== */
+.player-zone.top {
+  grid-column: 1 / -1; grid-row: 1;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-start;
+  padding-top: 6px; gap: 4px;
+}
+.hand-top-wrap {
+  display: flex; align-items: center; justify-content: center;
+  flex: 1; width: 100%; overflow: hidden;
+  padding: 0 8px;
+}
+
+/* ===== LEFT / RIGHT PLAYERS ===== */
+.player-zone.left {
+  grid-column: 1; grid-row: 2;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 6px; padding: 4px 2px;
+}
+.player-zone.right {
+  grid-column: 3; grid-row: 2;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 6px; padding: 4px 2px;
+}
+/* Vertical card backs for left/right */
+.hand-side-wrap {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 0; overflow: hidden;
+  max-height: 300px;
+}
+
+/* ===== CENTER ===== */
+.center-area {
+  grid-column: 2; grid-row: 2;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 8px;
+}
+
+/* ===== BOTTOM PLAYER (human) ===== */
+.player-zone.bottom {
+  grid-column: 1 / -1; grid-row: 3;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: flex-end;
+  padding-bottom: 2px; gap: 4px;
+}
+.player-hand {
+  width: 100%;
+  flex: 1;
+  display: flex; align-items: flex-end; justify-content: center;
+  overflow-x: auto; overflow-y: hidden;
+  padding: 0 8px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) transparent;
+}
+.player-hand::-webkit-scrollbar { height: 3px; }
+.player-hand::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 2px; }
+.hand-cards {
+  display: flex;
+  position: relative;
+  height: 120px;
+  align-items: flex-end;
+  flex-shrink: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+/* ===== CARD BACKS (AI) ===== */
+/* horizontal (top) */
+.card-back-h {
+  width: 26px; height: 38px;
+  background: linear-gradient(135deg, #1a3a6a, #0d1f3a);
+  border: 1px solid rgba(100,160,220,0.5);
+  border-radius: 3px;
+  margin: 0 -7px;
+  box-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+  flex-shrink: 0;
+  position: relative;
+}
+.card-back-h::after {
+  content:''; position:absolute; inset:2px;
+  border:1px solid rgba(100,160,220,0.2); border-radius:2px;
+}
+/* vertical (left/right) */
+.card-back-v {
+  width: 36px; height: 24px;
+  background: linear-gradient(135deg, #1a3a6a, #0d1f3a);
+  border: 1px solid rgba(100,160,220,0.5);
+  border-radius: 3px;
+  margin: -7px 0;
+  box-shadow: 1px 1px 3px rgba(0,0,0,0.5);
+  flex-shrink: 0;
+  position: relative;
+}
+.card-back-v::after {
+  content:''; position:absolute; inset:2px;
+  border:1px solid rgba(100,160,220,0.2); border-radius:2px;
+}
+
+/* ===== CARD COMPONENT (human hand) ===== */
+.card {
+  width: 52px; height: 78px;
+  background: var(--card-bg);
+  border-radius: 5px;
+  border: 1.5px solid rgba(0,0,0,0.12);
+  box-shadow: 1px 3px 8px var(--card-shadow);
+  position: absolute;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s;
+  display: flex; flex-direction: column;
+  padding: 3px;
+  font-family: 'Noto Serif SC', serif;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.card:hover {
+  transform: translateY(-18px) !important;
+  box-shadow: 1px 14px 20px rgba(0,0,0,0.75);
+  z-index: 200 !important;
+}
+.card.selected {
+  transform: translateY(-22px) !important;
+  box-shadow: 0 0 16px rgba(201,168,76,0.9), 1px 14px 20px rgba(0,0,0,0.75) !important;
+  border-color: var(--gold) !important;
+  z-index: 200 !important;
+}
+.card.trump-card {
+  border-color: rgba(201,168,76,0.6);
+  background: linear-gradient(170deg, #fff8f0 0%, #ffeec8 100%);
+}
+
+/* ===== INFO BAR ===== */
+.game-info-bar {
+  display: flex; gap: 12px; align-items: center;
+  background: rgba(0,0,0,0.55);
+  border: 1px solid rgba(201,168,76,0.3);
+  border-radius: 6px;
+  padding: 5px 14px; font-size: 12px;
+}
+.info-item { display: flex; align-items: center; gap: 5px; }
+.info-label { color: var(--text-dim); }
+.info-value { color: var(--gold); font-weight: 700; font-size: 14px; }
+
+/* ===== PLAY AREA ===== */
+.play-area {
+  width: 100%;
+  display: grid;
+  grid-template-areas:
+    ". top ."
+    "left mid right"
+    ". bottom .";
+  grid-template-columns: 1fr 120px 1fr;
+  grid-template-rows: 70px 20px 70px;
+  gap: 2px;
+}
+.played-slot {
+  display: flex; align-items: center; justify-content: center;
+}
+.played-slot.top    { grid-area: top; }
+.played-slot.left   { grid-area: left; }
+.played-slot.right  { grid-area: right; }
+.played-slot.bottom { grid-area: bottom; }
+.played-cards {
+  display: flex; gap: 3px; flex-wrap: wrap;
+  justify-content: center; align-items: center;
+}
+
+/* ===== SCORE AREA ===== */
+.score-area { display: flex; gap: 12px; }
+.score-box {
+  text-align: center; padding: 4px 12px;
+  border-radius: 4px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.score-box.winning { border-color: var(--gold); }
+.score-label { font-size: 10px; color: var(--text-dim); }
+.score-value { font-size: 20px; font-weight: 700; color: var(--text); }
+
+.card-corner {
+  position: absolute;
+  top: 2px; left: 3px;
+  display: flex; flex-direction: column; align-items: flex-start;
+  line-height: 1;
+  z-index: 2;
+}
+.card-rank { font-size: 11px; font-weight: 800; line-height: 1; }
+.card-suit { font-size: 10px; line-height: 1; margin-top: 0; }
+.card-center { 
+  display: none; /* 去掉中间水印，只保留左上角标注 */
+}
+.red-card .card-rank, .red-card .card-suit { color: var(--suit-red); }
+.black-card .card-rank, .black-card .card-suit { color: var(--suit-black); }
+.joker-card .card-rank { font-size: 10px; color: var(--gold); }
+.joker-card .card-center { font-size: 24px; }
+
+/* Small played cards */
+.played-card {
+  width: 40px; height: 58px;
+  background: var(--card-bg);
+  border-radius: 4px;
+  border: 1.5px solid rgba(0,0,0,0.15);
+  box-shadow: 2px 3px 6px rgba(0,0,0,0.5);
+  display: flex;
+  flex-direction: column;
+  padding: 2px;
+  font-family: 'Noto Serif SC', serif;
+  position: relative;
+  margin: 0 2px;
+}
+.played-card.trump-card { border-color: rgba(201,168,76,0.6); background: linear-gradient(170deg, #fff8f0, #ffeec8); }
+.played-card .card-rank { font-size: 11px; line-height:1.1; }
+.played-card .card-suit { font-size: 10px; line-height:1.1; }
+.played-card .card-center { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size: 18px; }
+.played-card.red-card .card-rank, .played-card.red-card .card-suit { color: var(--suit-red); }
+
+/* Action buttons */
+.action-bar {
+  position: fixed;
+  bottom: 168px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+  z-index: 200;
+}
+.btn-action {
+  padding: 10px 24px;
+  border-radius: 4px;
+  border: 1.5px solid;
+  font-family: 'Noto Serif SC', serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.1em;
+}
+.btn-play {
+  background: linear-gradient(135deg, var(--gold), var(--gold-light));
+  border-color: var(--gold);
+  color: #1a0800;
+}
+.btn-play:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(201,168,76,0.5); }
+.btn-play:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.btn-cancel {
+  background: rgba(0,0,0,0.4);
+  border-color: rgba(255,255,255,0.2);
+  color: var(--text-dim);
+}
+.btn-cancel:hover { border-color: rgba(255,255,255,0.4); color: var(--text); }
+
+/* Message overlay */
+#msg-overlay {
+  position: fixed;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 500;
+  pointer-events: none;
+}
+.msg-popup {
+  background: rgba(0,0,0,0.8);
+  border: 1.5px solid var(--gold);
+  border-radius: 8px;
+  padding: 12px 32px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold);
+  text-align: center;
+  animation: msgAnim 2s ease forwards;
+  white-space: nowrap;
+}
+@keyframes msgAnim {
+  0% { opacity: 0; transform: scale(0.8) translateY(10px); }
+  20% { opacity: 1; transform: scale(1) translateY(0); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: scale(0.95) translateY(-10px); }
+}
+
+/* Dealing animation */
+.deal-anim {
+  position: fixed;
+  width: 44px; height: 66px;
+  background: linear-gradient(135deg, #1a3a6a, #0d1f3a);
+  border: 1.5px solid rgba(100,140,200,0.4);
+  border-radius: 5px;
+  pointer-events: none;
+  z-index: 300;
+}
+
+/* Trump declaration phase */
+#trump-declare-ui {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 400;
+  display: none;
+}
+#trump-declare-ui.show { display: flex; }
+.trump-declare-panel {
+  background: linear-gradient(135deg, #0a2010, #0d3020);
+  border: 1.5px solid var(--gold);
+  border-radius: 12px;
+  padding: 32px 40px;
+  text-align: center;
+  max-width: 480px;
+}
+.trump-declare-panel h2 {
+  font-family: 'Ma Shan Zheng', cursive;
+  font-size: 28px;
+  color: var(--gold);
+  margin-bottom: 16px;
+}
+.trump-declare-panel p { color: var(--text-dim); margin-bottom: 24px; font-size: 14px; }
+.suit-buttons { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn-suit {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  border: 2px solid;
+  background: rgba(0,0,0,0.3);
+  font-size: 32px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center;
+}
+.btn-suit:hover { transform: scale(1.1); }
+.btn-suit.red { border-color: #cc2222; }
+.btn-suit.red:hover { background: rgba(204,34,34,0.2); }
+.btn-suit.black { border-color: #4488cc; }
+.btn-suit.black:hover { background: rgba(68,136,204,0.2); }
+.btn-no-trump {
+  margin-top: 16px;
+  padding: 10px 24px;
+  background: rgba(0,0,0,0.4);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 4px;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-family: 'Noto Serif SC', serif;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+.btn-no-trump:hover { border-color: rgba(255,255,255,0.4); color: var(--text); }
+
+/* Bottom deal UI */
+#bottom-card-ui {
+  position: fixed;
+  bottom: 170px; left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.92);
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  padding: 10px 16px;
+  text-align: center;
+  z-index: 350;
+  display: none;
+  max-width: 96vw;
+}
+#bottom-card-ui.show { display: block; }
+#bottom-card-ui p { color: var(--text-dim); font-size: 13px; margin-bottom: 10px; }
+#bottom-cards-display { display: flex; gap: 4px; justify-content: center; margin-bottom: 12px; min-height: 66px; }
+
+/* ===== 策略面板 ===== */
+#strategy-panel {
+  position: fixed;
+  top: 50px; right: 8px;
+  background: rgba(0,0,0,0.85);
+  border: 1px solid rgba(201,168,76,0.4);
+  border-radius: 8px;
+  padding: 8px 10px;
+  z-index: 200;
+  display: none;
+  min-width: 120px;
+}
+#strategy-panel.show { display: block; }
+#strategy-panel .sp-title {
+  font-size: 11px; color: var(--gold);
+  font-family: 'Ma Shan Zheng', cursive;
+  margin-bottom: 6px; text-align: center;
+}
+.sp-btn {
+  display: block; width: 100%;
+  padding: 5px 8px; margin-bottom: 4px;
+  border-radius: 4px; border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.05);
+  color: var(--text-dim); font-size: 12px; cursor: pointer;
+  text-align: left; transition: all 0.15s;
+}
+.sp-btn:hover { border-color: var(--gold); color: var(--text); }
+.sp-btn.active { background: rgba(201,168,76,0.25); border-color: var(--gold); color: var(--gold); }
+.sp-hint {
+  font-size: 10px; color: var(--text-dim);
+  text-align: center; margin-top: 4px;
+  line-height: 1.4;
+}
+
+/* ===== 上一回合查看弹层 ===== */
+#last-trick-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.65);
+  display: none; align-items: center; justify-content: center;
+  z-index: 450;
+}
+#last-trick-overlay.show { display: flex; }
+.last-trick-panel {
+  background: linear-gradient(135deg, #0a1e0c, #0d2e16);
+  border: 1.5px solid rgba(201,168,76,0.6);
+  border-radius: 10px;
+  padding: 20px 28px;
+  min-width: 300px; max-width: 92vw;
+  text-align: center;
+}
+.last-trick-panel h3 { font-family:"Ma Shan Zheng",cursive; font-size:20px; color:var(--gold); margin-bottom:12px; }
+.last-trick-rows { display:flex; flex-direction:column; gap:10px; }
+.last-trick-row { display:flex; align-items:center; gap:8px; justify-content:center; }
+.lt-player-name {
+  font-size:12px; color:var(--text-dim); width:36px; text-align:right; flex-shrink:0;
+}
+.lt-player-name.winner { color:var(--gold); font-weight:700; }
+.lt-cards { display:flex; gap:4px; }
+.lt-score { font-size:11px; color:#6cf; margin-left:4px; }
+.lt-winner-badge {
+  font-size:11px; color:var(--gold);
+  border:1px solid var(--gold); border-radius:10px;
+  padding:1px 8px; margin-left:6px;
+}
+
+/* ===== 底牌展示弹层 ===== */
+#bottom-reveal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.75);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 600;
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+}
+#bottom-reveal-overlay.show { display: flex; }
+.bottom-reveal-panel {
+  background: linear-gradient(135deg, #0a1e0c, #0d2e16);
+  border: 1.5px solid var(--gold);
+  border-radius: 12px;
+  padding: 24px 32px;
+  text-align: center;
+  min-width: 320px;
+  max-width: 92vw;
+}
+.bottom-reveal-panel h3 {
+  font-family: 'Ma Shan Zheng', cursive;
+  font-size: 22px;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+.bottom-reveal-panel .reveal-sub {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 16px;
+}
+.bottom-reveal-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+.bottom-reveal-timer {
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.bottom-reveal-timer span {
+  color: var(--gold);
+  font-weight: 700;
+  font-size: 16px;
+}
+.reveal-card {
+  width: 46px; height: 68px;
+  background: var(--card-bg);
+  border-radius: 5px;
+  border: 1.5px solid rgba(0,0,0,0.15);
+  box-shadow: 2px 4px 8px rgba(0,0,0,0.5);
+  display: flex; flex-direction: column;
+  padding: 3px;
+  font-family: 'Noto Serif SC', serif;
+  position: relative;
+  animation: cardReveal 0.3s ease backwards;
+}
+.reveal-card.trump-card { border-color: rgba(201,168,76,0.6); background: linear-gradient(170deg,#fff8f0,#ffeec8); }
+.reveal-card.red-card .card-rank, .reveal-card.red-card .card-suit { color: var(--suit-red); }
+.reveal-card .card-rank { font-size: 12px; font-weight:700; line-height:1.1; }
+.reveal-card .card-suit { font-size: 11px; line-height:1.1; }
+.reveal-card .card-center { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:20px; }
+@keyframes cardReveal {
+  from { transform: rotateY(90deg) scale(0.8); opacity:0; }
+  to   { transform: rotateY(0deg)  scale(1);   opacity:1; }
+}
+
+/* ===== RESULT SCREEN ===== */
+#screen-result {
+  background: radial-gradient(ellipse at center, #1a0800 0%, #000 100%);
+}
+.result-content {
+  text-align: center;
+  position: relative;
+}
+.result-title {
+  font-family: 'Ma Shan Zheng', cursive;
+  font-size: 64px;
+  margin-bottom: 16px;
+}
+.result-title.win { color: var(--gold); text-shadow: 0 0 60px rgba(201,168,76,0.8); }
+.result-title.lose { color: #cc4444; }
+.result-detail { color: var(--text-dim); margin-bottom: 48px; font-size: 16px; }
+.level-display {
+  display: flex; gap: 40px; justify-content: center; margin-bottom: 40px;
+}
+.level-box { text-align: center; }
+.level-box-label { font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+.level-box-value { font-size: 36px; font-weight: 700; color: var(--gold); }
+
+/* Tooltip */
+#tooltip {
+  position: fixed;
+  background: rgba(0,0,0,0.9);
+  border: 1px solid rgba(201,168,76,0.4);
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--text);
+  pointer-events: none;
+  z-index: 999;
+  max-width: 200px;
+  display: none;
+}
+
+/* Phase indicator */
+.phase-indicator {
+  position: fixed;
+  top: 8px; right: 12px;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid rgba(201,168,76,0.25);
+  border-radius: 12px;
+  padding: 4px 12px;
+  font-size: 11px;
+  color: var(--text-dim);
+  z-index: 100;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<div id="screen-start" class="active">
+  <div class="start-title">赤峰对调</div>
+  <div class="start-subtitle">内蒙古赤峰 · 传统升级牌戏</div>
+  <div class="start-cards">
+    <div class="start-card red-card">🂱</div>
+    <div class="start-card black-card">🃁</div>
+    <div class="start-card" style="color:#gold">🃏</div>
+    <div class="start-card red-card">🂾</div>
+  </div>
+  <button class="btn-primary" onclick="startGame()">开始游戏</button>
+  <div style="margin-top:16px;font-size:12px;color:var(--text-dim);letter-spacing:0.15em;">3副牌 · 4人对战 · A升级到K</div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="screen-game">
+  <div class="phase-indicator" id="phase-indicator">发牌中...</div>
+  
+  <div class="game-layout">
+
+    <!-- TOP PLAYER (对家) -->
+    <div class="player-zone top" id="zone-top">
+      <div class="player-badge" id="badge-top">
+        <span class="player-name">阿力</span>
+        <span class="player-level" id="level-top">A</span>
+        <span style="font-size:10px;color:var(--text-dim)" id="team-top">队友</span>
+        <span style="font-size:10px;color:var(--text-dim)" id="count-top">38张</span>
+      </div>
+      <div class="hand-top-wrap" id="hand-top"></div>
+    </div>
+
+    <!-- LEFT PLAYER -->
+    <div class="player-zone left" id="zone-left">
+      <div class="player-badge" id="badge-left" style="writing-mode:vertical-lr;padding:8px 4px;flex-direction:column;gap:4px">
+        <span class="player-name">娜仁</span>
+        <span class="player-level" id="level-left">A</span>
+        <span style="font-size:10px;color:var(--text-dim)" id="count-left">38</span>
+      </div>
+      <div class="hand-side-wrap" id="hand-left"></div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="center-area">
+      <div class="game-info-bar" id="game-info-bar">
+        <div class="info-item">
+          <span class="info-label">打</span>
+          <span class="info-value" id="current-level-display">A</span>
+        </div>
+        <div style="width:1px;height:16px;background:rgba(255,255,255,0.1)"></div>
+        <div class="info-item">
+          <span class="info-label">主</span>
+          <span class="info-value" id="trump-suit-display">?</span>
+        </div>
+        <div style="width:1px;height:16px;background:rgba(255,255,255,0.1)"></div>
+        <div class="info-item">
+          <span class="info-label">防</span>
+          <span class="info-value" id="score-display">0</span>
+          <span class="info-label">分</span>
+        </div>
+      </div>
+
+      <div class="play-area">
+        <div class="played-slot top">
+          <div class="played-cards" id="played-cards-top"></div>
+        </div>
+        <div class="played-slot left">
+          <div class="played-cards" id="played-cards-left"></div>
+        </div>
+        <div class="played-slot right">
+          <div class="played-cards" id="played-cards-right"></div>
+        </div>
+        <div class="played-slot bottom">
+          <div class="played-cards" id="played-cards-bottom"></div>
+        </div>
+      </div>
+
+      <div class="score-area">
+        <div class="score-box" id="score-box-us">
+          <div class="score-label">台上得分</div>
+          <div class="score-value" id="score-us">0</div>
+        </div>
+        <div class="score-box" id="score-box-them">
+          <div class="score-label">台下得分</div>
+          <div class="score-value" id="score-them">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PLAYER -->
+    <div class="player-zone right" id="zone-right">
+      <div class="player-badge" id="badge-right" style="writing-mode:vertical-lr;padding:8px 4px;flex-direction:column;gap:4px">
+        <span class="player-name">哈斯</span>
+        <span class="player-level" id="level-right">A</span>
+        <span style="font-size:10px;color:var(--text-dim)" id="count-right">38</span>
+      </div>
+      <div class="hand-side-wrap" id="hand-right"></div>
+    </div>
+
+    <!-- BOTTOM PLAYER (human) -->
+    <div class="player-zone bottom" id="zone-bottom">
+      <div class="player-badge" id="badge-bottom">
+        <span class="player-name">你</span>
+        <span class="player-level" id="level-bottom">A</span>
+        <span style="font-size:10px;color:var(--text-dim)" id="team-bottom">你</span>
+        <span style="font-size:10px;color:var(--text-dim)" id="count-bottom">38张</span>
+      </div>
+      <div class="player-hand" id="player-hand-wrap">
+        <div class="hand-cards" id="hand-bottom"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 策略面板 -->
+  <div id="strategy-panel">
+    <div class="sp-title">出牌策略</div>
+    <div style="font-size:10px;color:var(--text-dim);text-align:center;margin-bottom:6px">对家将按此策略配合</div>
+    <button class="sp-btn" id="sp-auto"       onclick="setStrategy('auto')"      >🤖 自动</button>
+    <button class="sp-btn" id="sp-score"      onclick="setStrategy('score')"     >💰 攒分为主</button>
+    <button class="sp-btn" id="sp-koudi"      onclick="setStrategy('koudi')"     >🃏 扣底优先</button>
+    <button class="sp-btn" id="sp-anti_koudi" onclick="setStrategy('anti_koudi')">🛡 不让扣底</button>
+    <button class="sp-btn" id="sp-anti_score" onclick="setStrategy('anti_score')">🔒 不让攒分</button>
+    <div class="sp-hint" id="sp-hint">根据局势自动决策</div>
+  </div>
+
+  <!-- Action bar -->
+  <div class="action-bar" id="action-bar" style="display:none">
+    <button class="btn-action btn-play" id="btn-play" onclick="playSelected()" disabled>出牌</button>
+    <button class="btn-action btn-cancel" onclick="clearSelection()">取消</button>
+    <button class="btn-action btn-cancel" id="btn-last-trick" onclick="showLastTrick()" style="display:none">上回合</button>
+    <button class="btn-action btn-cancel" onclick="toggleStrategyPanel()" style="font-size:11px">策略</button>
+  </div>
+</div>
+
+<!-- TRUMP DECLARE UI -->
+<div id="trump-declare-ui">
+  <div class="trump-declare-panel">
+    <h2>亮主</h2>
+    <p id="trump-declare-text">请选择主牌花色</p>
+    <div class="suit-buttons">
+      <button class="btn-suit black" data-suit="♠" onclick="declareTrump('♠')" title="黑桃">♠</button>
+      <button class="btn-suit red"   data-suit="♥" onclick="declareTrump('♥')" title="红桃">♥</button>
+      <button class="btn-suit black" data-suit="♣" onclick="declareTrump('♣')" title="草花">♣</button>
+      <button class="btn-suit red"   data-suit="♦" onclick="declareTrump('♦')" title="方片">♦</button>
+    </div>
+    <br>
+    <button class="btn-no-trump" id="btn-no-trump" onclick="declareTrump(null)">不亮主（翻底牌定主）</button>
+  </div>
+</div>
+
+<!-- BOTTOM CARD UI (扣底) -->
+<div id="bottom-card-ui">
+  <p id="bottom-card-text">请从手牌中选择10张扣底</p>
+  <div id="bottom-cards-display"></div>
+  <button class="btn-action btn-play" id="btn-confirm-bottom" onclick="confirmBottomCards()" disabled>确认扣底</button>
+</div>
+
+<!-- MESSAGE OVERLAY -->
+<div id="msg-overlay"></div>
+
+<!-- 上一回合 -->
+<div id="last-trick-overlay" onclick="this.classList.remove('show')">
+  <div class="last-trick-panel" onclick="event.stopPropagation()">
+    <h3>上一回合</h3>
+    <div class="last-trick-rows" id="last-trick-rows"></div>
+    <br>
+    <button class="btn-cancel btn-action" style="padding:6px 20px;font-size:13px" onclick="document.getElementById('last-trick-overlay').classList.remove('show')">关闭</button>
+  </div>
+</div>
+
+<!-- 底牌展示弹层 -->
+<div id="bottom-reveal-overlay">
+  <div class="bottom-reveal-panel">
+    <h3 id="reveal-title">底牌亮出</h3>
+    <div class="reveal-sub" id="reveal-sub"></div>
+    <div class="bottom-reveal-cards" id="reveal-cards"></div>
+    <div class="bottom-reveal-timer">
+      <span id="reveal-countdown">5</span> 秒后继续...
+    </div>
+  </div>
+</div>
+
+<!-- RESULT SCREEN -->
+<div id="screen-result">
+  <div class="result-content">
+    <div class="result-title" id="result-title">晋级！</div>
+    <div class="result-detail" id="result-detail"></div>
+    <div class="level-display">
+      <div class="level-box">
+        <div class="level-box-label">我方级别</div>
+        <div class="level-box-value" id="result-level-us">A</div>
+      </div>
+      <div class="level-box">
+        <div class="level-box-label">对方级别</div>
+        <div class="level-box-value" id="result-level-them">A</div>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="nextRound()">继续下一局</button>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+// ============================================================
+// GAME ENGINE
+// ============================================================
+
+const SUITS = ['♠','♥','♦','♣'];
+const SUIT_NAMES = {'♠':'黑桃','♥':'红桃','♦':'方片','♣':'草花'};
+const RANKS = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+const RANK_VALUES = {2:2,3:3,4:4,5:5,6:6,7:7,8:8,9:9,10:10,J:11,Q:12,K:13,A:14};
+const LEVEL_NAMES = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+// Level index: 0=A, 1=2, ..., 12=K
+
+const SCORE_CARDS = {'5':5,'10':10,'K':10};
+
+// Game state
+let G = {};
+
+function initGame() {
+  G = {
+    // Levels: index into LEVEL_NAMES (0=A, 1=2, ..., 12=K)
+    levels: [0, 0, 0, 0], // [bottom(you), right(enemy), top(teammate), left(enemy)]
+    onTable: [0, 2], // indices of players on table (庄家方)
+    // Player 0 = human (bottom), 1 = right, 2 = top (teammate), 3 = left
+    
+    trumpSuit: null,    // '♠','♥','♦','♣' or null
+    currentLevel: 0,    // level index for current round
+    
+    hands: [[],[],[],[]],
+    bottomCards: [],    // 10 cards
+    dealtBottomCards: [], // the actual bottom 10 cards
+    
+    phase: 'deal', // deal -> declare_trump -> discard_bottom -> play -> score
+    currentPlayer: 0,
+    leadPlayer: 0,   // who leads current trick
+    
+    currentTrick: [null,null,null,null], // played cards per player
+    trickWinner: null,
+    
+    trickCount: 0,
+    scores: [0, 0, 0, 0], // per player score collected
+    
+    selectedCards: [],
+    
+    bottomSelected: [], // cards selected for 扣底
+    
+    playerNames: ['你','哈斯','阿力','娜仁'],
+    playerPositions: ['bottom','right','top','left'],
+    
+    roundNumber: 1,
+    
+    // Who is zhuangjia (打家/台上): the player who declared trump
+    zhuangjia: 0,
+    
+    // Last trick cards (for display)
+    lastTrick: null,
+    lastTrickWinner: null,
+    
+    aiThinking: false,
+    gabaGuo: false, // 嘎巴锅标记
+    strategy: 'auto', // 出牌策略: auto|score|koudi|press
+    trumpState: null,
+    playerLevelCards: [[],[],[],[]],
+    pendingTrickClear: false,
+  };
+}
+
+// ============================================================
+// CARD UTILITIES
+// ============================================================
+
+function makeCard(suit, rank) {
+  return { suit, rank, id: `${suit}${rank}` };
+}
+
+function makeJoker(type) {
+  // type: 'big' or 'small'
+  return { suit: 'JOKER', rank: type === 'big' ? 'BJ' : 'SJ', id: type === 'big' ? 'JOKER-BIG' : 'JOKER-SMALL' };
+}
+
+function makeDeck() {
+  const deck = [];
+  for (const suit of SUITS) {
+    for (const rank of RANKS) {
+      deck.push(makeCard(suit, rank));
+    }
+  }
+  deck.push(makeJoker('big'));
+  deck.push(makeJoker('small'));
+  return deck; // 54 cards
+}
+
+function make3Decks() {
+  const decks = [];
+  for (let i = 0; i < 3; i++) {
+    const d = makeDeck();
+    d.forEach(c => { c.id = c.id + '-' + i; });
+    decks.push(...d);
+  }
+  return decks; // 162 cards
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function cardBaseId(card) {
+  // ignore deck suffix
+  return card.id.replace(/-\d+$/, '');
+}
+
+function isJoker(card) { return card.suit === 'JOKER'; }
+
+function isTrump(card, trumpSuit, levelRank) {
+  if (!trumpSuit) return isJoker(card);
+  if (isJoker(card)) return true;
+  if (card.rank === levelRank) return true; // all level cards are trump
+  if (card.suit === trumpSuit) return true;
+  return false;
+}
+
+function isTrumpCard(card) {
+  return isTrump(card, G.trumpSuit, levelRankName());
+}
+
+function levelRankName() {
+  return LEVEL_NAMES[G.currentLevel];
+}
+
+// Get effective suit for playing (for trump cards, return 'TRUMP')
+function effectiveSuit(card, trumpSuit, levelRank) {
+  if (isTrump(card, trumpSuit, levelRank)) return 'TRUMP';
+  return card.suit;
+}
+
+// Card power for comparison
+function cardPower(card, leadSuit, trumpSuit, levelRank) {
+  const lvRank = levelRank;
+  const isJ = isJoker(card);
+  const isTr = isTrump(card, trumpSuit, lvRank);
+  
+  if (isJ) {
+    return card.rank === 'BJ' ? 1000 : 999;
+  }
+  
+  if (card.rank === lvRank) {
+    // 级牌：主花色级牌最大（910），其余花色级牌互相平等（905）
+    if (card.suit === trumpSuit) return 910;
+    return 905;
+  }
+  
+  if (isTr) {
+    // trump suit
+    return 100 + RANK_VALUES[card.rank];
+  }
+  
+  if (card.suit === leadSuit) {
+    return RANK_VALUES[card.rank];
+  }
+  
+  return -1; // can't win
+}
+
+// ============================================================
+// DEALING — 逐张发牌，先摸到级牌者亮主
+// ============================================================
+
+function dealCards() {
+  // 只做初始化，实际发牌由 dealCardsAnimated 完成
+  G.hands = [[], [], [], []];
+  G.dealtBottomCards = [];
+  G.bottomCards = [];
+  G.trumpDeclarer = -1;
+  G.trumpSuit = null;
+}
+
+function dealCardsAnimated(onDone) {
+  const allCards = shuffle(make3Decks());
+  const deck = [...allCards];
+  const lvRank = levelRankName();
+  G.dealtBottomCards = deck.slice(152, 162);
+  G.bottomCards = [...G.dealtBottomCards];
+
+  let cardIdx = 0;
+  let playerIdx = 0;
+
+  // 每张间隔：152张 ÷ ~3秒 = 约20ms，4人轮发
+  const INTERVAL = 22; // ms per card
+
+  updatePhaseIndicator('发牌中...');
+
+  const timer = setInterval(() => {
+    if (cardIdx >= 152) {
+      clearInterval(timer);
+      if (G.trumpDeclarer === -1) G.trumpDeclarer = 0;
+      onDone();
+      return;
+    }
+
+    const card = deck[cardIdx];
+    G.hands[playerIdx].push(card);
+
+    if (G.trumpDeclarer === -1 && card.rank === lvRank) {
+      G.trumpDeclarer = playerIdx;
+    }
+
+    // 玩家手牌实时排序（只排玩家0，AI的牌背面看不出来顺序）
+    if (playerIdx === 0) {
+      sortHandTemp(0); // 用临时排序（无主时按默认顺序）
+      renderHand(0);
+    } else {
+      // AI牌背面：更新张数显示
+      const countId = ['count-bottom','count-right','count-top','count-left'][playerIdx];
+      const el = document.getElementById(countId);
+      if (el) el.textContent = G.hands[playerIdx].length + '张';
+      // 每隔几张重渲背面
+      if (cardIdx % 4 === playerIdx) {
+        if (playerIdx === 2) renderTopHand(2, 'hand-top', 'count-top');
+        else if (playerIdx === 1) renderSideHand(1, 'hand-right', 'count-right');
+        else if (playerIdx === 3) renderSideHand(3, 'hand-left', 'count-left');
+      }
+    }
+
+    cardIdx++;
+    playerIdx = (playerIdx + 1) % 4;
+  }, INTERVAL);
+}
+
+// 发牌期间的临时排序（无主，按默认花色+面值排）
+function sortHandTemp(playerIdx) {
+  const hand = G.hands[playerIdx];
+  hand.sort((a, b) => {
+    if (isJoker(a) && !isJoker(b)) return 1;
+    if (!isJoker(a) && isJoker(b)) return -1;
+    if (isJoker(a) && isJoker(b)) return a.rank === 'BJ' ? -1 : 1;
+    const suitOrder = {'♠':3,'♥':2,'♣':1,'♦':0};
+    const sa = suitOrder[a.suit] ?? 0;
+    const sb = suitOrder[b.suit] ?? 0;
+    if (sa !== sb) return sb - sa;
+    return RANK_VALUES[b.rank] - RANK_VALUES[a.rank];
+  });
+}
+
+function sortHand(playerIdx) {
+  const hand = G.hands[playerIdx];
+  const lvRank = levelRankName();
+  
+  hand.sort((a, b) => {
+    const aT = isTrump(a, G.trumpSuit, lvRank);
+    const bT = isTrump(b, G.trumpSuit, lvRank);
+    
+    if (aT && !bT) return 1;
+    if (!aT && bT) return -1;
+    
+    if (aT && bT) {
+      return cardPower(b, 'TRUMP', G.trumpSuit, lvRank) - cardPower(a, 'TRUMP', G.trumpSuit, lvRank);
+    }
+    
+    // 动态副牌顺序：始终保持黑红交替，主牌花色退出副牌后不留色块相邻
+    const ts = G.trumpSuit;
+    let suitOrder;
+    if      (!ts || ts==='JOKER') suitOrder = {'♠':3,'♥':2,'♣':1,'♦':0}; // ♠黑♥红♣黑♦红
+    else if (ts==='♠')  suitOrder = {'♥':2,'♣':1,'♦':0};    // 剩3色: ♥红♣黑♦红
+    else if (ts==='♣')  suitOrder = {'♦':2,'♠':1,'♥':0};    // ♦红♠黑♥红
+    else if (ts==='♥')  suitOrder = {'♠':2,'♦':1,'♣':0};    // ♠黑♦红♣黑
+    else if (ts==='♦')  suitOrder = {'♠':3,'♥':2,'♣':1};    // ♠黑♥红♣黑
+    else                suitOrder = {'♠':3,'♥':2,'♣':1,'♦':0};
+    const aSuit = suitOrder[a.suit] !== undefined ? suitOrder[a.suit] : -1;
+    const bSuit = suitOrder[b.suit] !== undefined ? suitOrder[b.suit] : -1;
+    if (aSuit !== bSuit) return bSuit - aSuit;
+    
+    return RANK_VALUES[b.rank] - RANK_VALUES[a.rank];
+  });
+}
+
+// ============================================================
+// TRUMP DECLARATION — 完整亮主/正主规则
+// G.trumpState:
+//   { suit, declarer, strength }
+//   strength: 1=单张亮主, 2=双张封主(证过来)
+// ============================================================
+
+function startTrumpDeclarePhase() {
+  G.phase = 'declare_trump';
+  G.trumpState = null; // 当前亮主状态
+  updatePhaseIndicator('亮主阶段');
+
+  const lvRank = levelRankName();
+
+  // 统计每人手里的级牌（按花色分组）
+  G.playerLevelCards = G.hands.map(hand =>
+    hand.filter(c => c.rank === lvRank && !isJoker(c))
+  );
+
+  // AI先决策（全部AI先走，最后再给玩家机会）
+  runAiTrumpDecisions(0, () => {
+    // AI都决策完后，轮到玩家
+    showPlayerTrumpPanel();
+  });
+}
+
+// AI依次决策亮主
+function runAiTrumpDecisions(startIdx, done) {
+  const lvRank = levelRankName();
+  let idx = startIdx;
+
+  function next() {
+    if (idx >= 4) { done(); return; }
+    if (idx === 0) { idx++; next(); return; } // 跳过玩家
+
+    const p = idx;
+    const lvCards = G.playerLevelCards[p];
+    const name = G.playerNames[p];
+
+    // AI决策：有两张同花色级牌就尝试亮主或证过来
+    const suitGroups = {};
+    lvCards.forEach(c => { suitGroups[c.suit] = (suitGroups[c.suit]||0)+1; });
+    const pairs = Object.entries(suitGroups).filter(([s,n])=>n>=2);
+    const singles = Object.entries(suitGroups).filter(([s,n])=>n>=1);
+
+    // 计算各花色张数
+    const triplesSuits = Object.entries(suitGroups).filter(([s,n])=>n>=3);
+    const canZheng3 = triplesSuits.length > 0 && G.trumpState && G.trumpState.strength < 3;
+    const canZheng2 = pairs.length > 0 && (!G.trumpState || G.trumpState.strength < 2);
+    const canLiang = singles.length > 0 && !G.trumpState;
+
+    if (canZheng3) {
+      const suit = triplesSuits.sort((a,b)=>b[1]-a[1])[0][0];
+      G.trumpState = { suit, declarer: p, strength: 3 };
+      showMessage(`${name} 三张证主！亮主：${SUIT_NAMES[suit]}（三${lvRank}）`, 1800);
+      setTimeout(() => { idx++; next(); }, 1800);
+    } else if (canZheng2) {
+      const suit = pairs.sort((a,b)=>b[1]-a[1])[0][0];
+      const isProving = G.trumpState && G.trumpState.suit !== suit;
+      G.trumpState = { suit, declarer: p, strength: 2 };
+      const msg = isProving
+        ? `${name} 证过来！亮主：${SUIT_NAMES[suit]}（双${lvRank}）`
+        : `${name} 亮主：${SUIT_NAMES[suit]}（双${lvRank}）`;
+      showMessage(msg, 1800);
+      setTimeout(() => { idx++; next(); }, 1800);
+    } else if (canLiang) {
+      const suit = singles.sort((a,b)=>b[1]-a[1])[0][0];
+      G.trumpState = { suit, declarer: p, strength: 1 };
+      showMessage(`${name} 亮主：${SUIT_NAMES[suit]}（单${lvRank}）`, 1500);
+      setTimeout(() => { idx++; next(); }, 1500);
+    } else {
+      idx++; next();
+    }
+  }
+  next();
+}
+
+function showPlayerTrumpPanel() {
+  const lvRank = levelRankName();
+  const panel = document.getElementById('trump-declare-ui');
+  const text = document.getElementById('trump-declare-text');
+  const myLvCards = G.playerLevelCards[0];
+
+  // 统计玩家各花色级牌数
+  const suitGroups = {};
+  myLvCards.forEach(c => { suitGroups[c.suit] = (suitGroups[c.suit]||0)+1; });
+  const pairs = Object.entries(suitGroups).filter(([s,n])=>n>=2);
+  const singles = Object.entries(suitGroups).filter(([s,n])=>n>=1);
+
+  // 按钮只显示有资格出的
+  // 能双亮的花色
+  const doubleSuits = new Set(pairs.map(([s])=>s));
+  // 能单亮的花色（且当前无人亮主）
+  const singleSuits = new Set(singles.map(([s])=>s));
+
+  // 更新按钮状态：2张证1张，3张证2张
+  document.querySelectorAll('.btn-suit').forEach(btn => {
+    const suit = btn.getAttribute('data-suit');
+    if (!suit) return;
+    const count = suitGroups[suit] || 0;
+    const curStr = G.trumpState ? G.trumpState.strength : 0;
+    const myStr = count >= 3 ? 3 : count >= 2 ? 2 : count >= 1 ? 1 : 0;
+    // 能亮主：无人亮主时1张起
+    // 能证主：我的strength > 当前strength
+    const canAct = myStr > 0 && myStr > curStr;
+    btn.disabled = !canAct;
+    btn.style.opacity = canAct ? '1' : '0.3';
+    if (canAct) {
+      const label = myStr === 3 ? `三${lvRank}证主` : myStr === 2 ? `双${lvRank}${curStr>0?'证主':'亮主'}` : `单${lvRank}亮主`;
+      btn.setAttribute('title', label);
+      btn.querySelector('.suit-strength') && btn.querySelector('.suit-strength').remove();
+      const badge = document.createElement('span');
+      badge.className = 'suit-strength';
+      badge.textContent = myStr;
+      badge.style.cssText = 'position:absolute;top:2px;right:3px;font-size:9px;color:var(--gold);font-weight:700';
+      btn.style.position = 'relative';
+      btn.appendChild(badge);
+    } else {
+      btn.querySelector('.suit-strength') && btn.querySelector('.suit-strength').remove();
+    }
+  });
+
+  // 构建提示文字
+  let desc = '';
+  if (G.trumpState) {
+    const cur = SUIT_NAMES[G.trumpState.suit];
+    const cn = G.playerNames[G.trumpState.declarer >= 0 ? G.trumpState.declarer : 0];
+    const strNames = ['翻底牌','单张','双张','三张'];
+    const curStr2 = G.trumpState.strength;
+    desc = `当前：${cn} 亮主 ${cur}（${strNames[curStr2]||''}）`;
+    const myMax = Math.max(...Object.values(suitGroups).concat(0));
+    const myStr = myMax >= 3 ? 3 : myMax >= 2 ? 2 : myMax >= 1 ? 1 : 0;
+    if (myStr > curStr2) desc += ` · 你有${myStr}张可以证过来`;
+    else desc += ' · 你无法证主（张数不够）';
+  } else {
+    if (myLvCards.length > 0) {
+      desc = `你有 ${myLvCards.length} 张 ${lvRank} 级牌，可以亮主`;
+    } else {
+      desc = `你没有 ${lvRank} 级牌`;
+    }
+  }
+  text.textContent = desc;
+
+  // 没有级牌且已有人亮主 → 显示确认按钮，不显示不亮
+  const noTrumpBtn = document.getElementById('btn-no-trump');
+  if (!G.trumpState) {
+    noTrumpBtn.textContent = '不亮主（翻底牌定主）';
+    noTrumpBtn.style.display = '';
+  } else {
+    noTrumpBtn.textContent = '确认，不争主';
+    noTrumpBtn.style.display = '';
+  }
+
+  panel.classList.add('show');
+}
+
+function declareTrump(suit) {
+  document.getElementById('trump-declare-ui').classList.remove('show');
+  const lvRank = levelRankName();
+
+  if (!suit) {
+    // 不亮主 or 确认
+    if (!G.trumpState) {
+      // 翻底牌第3张定主
+      const bottomCard = G.dealtBottomCards[2];
+      if (bottomCard.suit === 'JOKER') {
+        suit = bottomCard.rank === 'BJ' ? '♥' : '♠';
+      } else {
+        suit = bottomCard.suit;
+      }
+      showMessage(`翻底牌定主：${SUIT_NAMES[suit]}（${bottomCard.rank}）`);
+      G.trumpState = { suit, declarer: -1, strength: 0 };
+    }
+    // 用已有的 trumpState
+    finalizeDeclaration();
+    return;
+  }
+
+  // 玩家亮主
+  const myLvCards = G.playerLevelCards[0];
+  const count = myLvCards.filter(c => c.suit === suit).length;
+  const strength = count >= 3 ? 3 : count >= 2 ? 2 : 1;
+  const isProving = G.trumpState && G.trumpState.strength > 0;
+  const strLabel = strength === 3 ? `三${lvRank}` : strength === 2 ? `双${lvRank}` : `单${lvRank}`;
+
+  G.trumpState = { suit, declarer: 0, strength };
+  const msg = isProving
+    ? `你证过来！亮主：${SUIT_NAMES[suit]}（${strLabel}）`
+    : `你亮主：${SUIT_NAMES[suit]}（${strLabel}）`;
+  showMessage(msg, 1500);
+  setTimeout(() => finalizeDeclaration(), 1500);
+}
+
+function finalizeDeclaration() {
+  const suit = G.trumpState ? G.trumpState.suit : '♠';
+  const declarer = G.trumpState ? G.trumpState.declarer : 0;
+  // declarer=-1 表示翻底牌，zhuangjia 用上一轮的或默认0
+  const zj = declarer >= 0 ? declarer : (G.zhuangjia >= 0 ? G.zhuangjia : 0);
+  applyTrump(suit, zj);
+}
+
+function applyTrump(suit, declarerIdx) {
+  G.trumpSuit = suit;
+  G.zhuangjia = declarerIdx;
+  G.onTable = [declarerIdx, (declarerIdx + 2) % 4];
+  for (let p = 0; p < 4; p++) sortHand(p);
+
+  // ---- 嘎巴判断 ----
+  // 规则：底牌里必须有 主花色牌 或 大小王 才算有主
+  // 只有级牌（如打A时底牌有A）不算有主 → 也是嘎巴锅
+  const lvRank = levelRankName();
+  const hasTruetrumpInBottom = G.dealtBottomCards.some(c =>
+    !isJoker(c) && c.suit === suit && c.rank !== lvRank  // 只认主花色牌，级牌和大小王不算
+  );
+  G.gabaGuo = !hasTruetrumpInBottom;
+
+  updateUI();
+
+  // 1. 先展示原始底牌给所有人看
+  const zjName = G.playerNames[declarerIdx];
+  showBottomReveal(
+    G.dealtBottomCards,
+    `底牌亮出`,
+    `所有人可以看到这10张底牌`,
+    8000,
+    () => {
+      // 2. 打家拿走底牌
+      G.hands[G.zhuangjia].push(...G.dealtBottomCards);
+      sortHand(G.zhuangjia);
+      updateUI();
+      if (G.gabaGuo) {
+        startBottomCardPhase();
+      } else if (G.zhuangjia === 0) {
+        startBottomCardPhase();
+      } else {
+        aiDiscardBottom();
+      }
+    }
+  );
+}
+
+// ============================================================
+// 底牌展示（给所有人看3~5秒）
+// ============================================================
+
+function sortCardsForDisplay(cards) {
+  // 底牌展示排序：主牌右边，副牌按花色黑红交替，同花色按面值降序
+  const lvRank = levelRankName();
+  return [...cards].sort((a, b) => {
+    const aT = isTrump(a, G.trumpSuit, lvRank);
+    const bT = isTrump(b, G.trumpSuit, lvRank);
+    if (aT && !bT) return 1;
+    if (!aT && bT) return -1;
+    if (aT && bT) return cardPower(b,'TRUMP',G.trumpSuit,lvRank) - cardPower(a,'TRUMP',G.trumpSuit,lvRank);
+    const ts = G.trumpSuit;
+    let suitOrder;
+    if      (!ts||ts==='JOKER') suitOrder={'♠':3,'♥':2,'♣':1,'♦':0};
+    else if (ts==='♠') suitOrder={'♥':2,'♣':1,'♦':0};
+    else if (ts==='♣') suitOrder={'♦':2,'♠':1,'♥':0};
+    else if (ts==='♥') suitOrder={'♠':2,'♦':1,'♣':0};
+    else if (ts==='♦') suitOrder={'♠':3,'♥':2,'♣':1};
+    else               suitOrder={'♠':3,'♥':2,'♣':1,'♦':0};
+    const sa = suitOrder[a.suit]??-1, sb = suitOrder[b.suit]??-1;
+    if (sa !== sb) return sb - sa;
+    return RANK_VALUES[b.rank] - RANK_VALUES[a.rank];
+  });
+}
+
+function showBottomReveal(cards, title, sub, duration, callback) {
+  const overlay = document.getElementById('bottom-reveal-overlay');
+  document.getElementById('reveal-title').textContent = title;
+  document.getElementById('reveal-sub').textContent = sub;
+
+  const sorted = sortCardsForDisplay(cards);
+  const container = document.getElementById('reveal-cards');
+  container.innerHTML = '';
+  sorted.forEach((card, i) => {
+    const el = makeRevealCard(card);
+    el.style.animationDelay = (i * 0.06) + 's';
+    container.appendChild(el);
+  });
+
+  overlay.classList.add('show');
+  updatePhaseIndicator(title);
+
+  let left = Math.ceil(duration / 1000);
+  document.getElementById('reveal-countdown').textContent = left;
+  const ticker = setInterval(() => {
+    left--;
+    const cd = document.getElementById('reveal-countdown');
+    if (cd) cd.textContent = left;
+    if (left <= 0) clearInterval(ticker);
+  }, 1000);
+
+  setTimeout(() => {
+    overlay.classList.remove('show');
+    clearInterval(ticker);
+    callback();
+  }, duration);
+}
+
+function makeRevealCard(card) {
+  const el = document.createElement('div');
+  const lvRank = levelRankName();
+  const isTr = isTrump(card, G.trumpSuit, lvRank);
+  const isRed = card.suit === '♥' || card.suit === '♦';
+  let cls = 'reveal-card';
+  if (isTr) cls += ' trump-card';
+  if (isRed) cls += ' red-card'; else cls += ' black-card';
+  el.className = cls;
+
+  if (isJoker(card)) {
+    const isBig = card.rank === 'BJ';
+    el.innerHTML = `
+      <div class="card-rank" style="color:${isBig?'#cc2222':'#333'}">${isBig?'大王':'小王'}</div>
+      <div class="card-center">${isBig?'🃏':'🃏'}</div>`;
+  } else {
+    const color = isRed ? 'var(--suit-red)' : 'var(--suit-black)';
+    el.innerHTML = `
+      <div class="card-rank">${card.rank}</div>
+      <div class="card-suit">${card.suit}</div>
+      <div class="card-center" style="color:${color}">${card.suit}</div>`;
+  }
+  return el;
+}
+
+// ============================================================
+// BOTTOM CARD PHASE (扣底 10张)
+// ============================================================
+
+function startBottomCardPhase() {
+  const zjName = G.playerNames[G.zhuangjia];
+
+  if (G.gabaGuo) {
+    // 嘎巴锅：底牌没有主花色，展示底牌后直接开始出牌，不能扣底
+    showBottomReveal(
+      G.dealtBottomCards,
+      `嘎巴锅！底牌没有主牌`,
+      `底牌里没有${SUIT_NAMES[G.trumpSuit]}，不能扣底，直接开始出牌`,
+      8000,
+      () => {
+        // 嘎巴：把底牌还回去（手牌里拿走底牌，还原为38张）
+        G.dealtBottomCards.forEach(bc => {
+          const idx = G.hands[G.zhuangjia].findIndex(c => c.id === bc.id);
+          if (idx >= 0) G.hands[G.zhuangjia].splice(idx, 1);
+        });
+        G.bottomCards = [...G.dealtBottomCards]; // 底牌保持原样不动
+        sortHand(G.zhuangjia);
+        startPlayPhase();
+      }
+    );
+    return;
+  }
+
+  // 正常：先展示原始10张底牌给所有人看
+  showBottomReveal(
+    G.dealtBottomCards,
+    `${zjName} 的底牌`,
+    '所有人可以看到这10张底牌',
+    8000,
+    () => {
+      if (G.zhuangjia === 0) {
+        G.phase = 'discard_bottom';
+        G.bottomSelected = [];
+        updatePhaseIndicator('扣底阶段');
+        document.getElementById('bottom-card-ui').classList.add('show');
+        renderAllHands();
+        updateBottomCardUI();
+      } else {
+        aiDiscardBottom();
+      }
+    }
+  );
+}
+
+function updateBottomCardUI() {
+  const display = document.getElementById('bottom-cards-display');
+  display.innerHTML = '';
+  G.bottomSelected.forEach(card => {
+    display.appendChild(renderPlayedCard(card));
+  });
+  
+  const btn = document.getElementById('btn-confirm-bottom');
+  btn.disabled = G.bottomSelected.length !== 10;
+  
+  document.getElementById('bottom-card-text').textContent = 
+    `你是打家，共 ${G.hands[0].length} 张牌，请选 10 张扣底（已选 ${G.bottomSelected.length}/10）`;
+}
+
+function confirmBottomCards() {
+  if (G.bottomSelected.length !== 10) return;
+  
+  G.bottomSelected.forEach(card => {
+    const idx = G.hands[0].findIndex(c => c.id === card.id);
+    if (idx >= 0) G.hands[0].splice(idx, 1);
+  });
+  
+  G.bottomCards = [...G.bottomSelected];
+  const discarded = [...G.bottomSelected];
+  G.bottomSelected = [];
+  
+  document.getElementById('bottom-card-ui').classList.remove('show');
+
+  // 展示扣下的牌给所有人看3秒
+  showBottomReveal(
+    discarded,
+    '你扣下的底牌',
+    '对方可以看到你扣了什么',
+    8000,
+    () => startPlayPhase()
+  );
+}
+
+function aiDiscardBottom() {
+  // 扣底：按价值从低到高排，取最不值钱的10张（不强制断门）
+  const zj = G.zhuangjia;
+  const lvRank = levelRankName();
+  const hand = G.hands[zj];
+
+  const cardDiscardValue = (c) => {
+    if (isJoker(c)) return 10000;
+    if (c.rank === lvRank) return 9000;
+    if (isTrump(c, G.trumpSuit, lvRank))
+      return 7000 + cardPower(c,'TRUMP',G.trumpSuit,lvRank);
+    if (c.rank === 'A') return 6000;
+    if (c.rank === 'K') return 5000;
+    const score = SCORE_CARDS[c.rank] || 0;
+    return RANK_VALUES[c.rank] - score * 2;
+  };
+
+  const toDiscard = [...hand].sort((a,b) => cardDiscardValue(a) - cardDiscardValue(b)).slice(0, 10);
+
+  // 从手牌移除
+  toDiscard.forEach(card => {
+    const idx = G.hands[zj].findIndex(c => c.id === card.id);
+    if (idx >= 0) G.hands[zj].splice(idx, 1);
+  });
+  G.bottomCards = toDiscard;
+
+  const zjName = G.playerNames[zj];
+  showBottomReveal(
+    G.bottomCards,
+    `${zjName} 扣下的底牌`,
+    '所有人可以看到打家扣了什么',
+    8000,
+    () => startPlayPhase()
+  );
+}
+
+
+// ============================================================
+// PLAY PHASE
+// ============================================================
+
+function startPlayPhase() {
+  G.phase = 'play';
+  G.currentPlayer = G.zhuangjia; // zhuangjia leads first
+  G.leadPlayer = G.zhuangjia;
+  G.currentTrick = [null, null, null, null];
+  G.trickCount = 0;
+  G.scores = [0, 0, 0, 0];
+  
+  updatePhaseIndicator('出牌阶段');
+  updateUI();
+  updateStrategyPanel();
+  
+  if (G.currentPlayer !== 0) {
+    setTimeout(() => aiPlay(), 800);
+  } else {
+    showActionBar(true);
+  }
+}
+
+// ============================================================
+// PLAYING CARDS
+// ============================================================
+
+function toggleCardSelection(card, handIdx) {
+  // 仍然处理点击（滑动选的是补充，点击也支持）
+  if (G.phase === 'discard_bottom') {
+    const idx = G.bottomSelected.findIndex(c => c.id === card.id);
+    if (idx >= 0) {
+      G.bottomSelected.splice(idx, 1);
+    } else if (G.bottomSelected.length < 10) {
+      G.bottomSelected.push(card);
+    }
+    updateBottomCardUI();
+    renderAllHands();
+    return;
+  }
+
+  if (G.phase !== 'play' || G.currentPlayer !== 0 || G.aiThinking) return;
+
+  const idx = G.selectedCards.findIndex(c => c.id === card.id);
+  if (idx >= 0) {
+    G.selectedCards.splice(idx, 1);
+  } else {
+    G.selectedCards.push(card);
+  }
+
+  renderHand(0);
+  updatePlayButton();
+}
+
+function updatePlayButton() {
+  const btn = document.getElementById('btn-play');
+  const isLeading = G.currentTrick.every(c => c === null);
+  
+  if (G.selectedCards.length === 0) {
+    btn.disabled = true;
+    btn.textContent = isLeading ? '出牌' : '出牌';
+    return;
+  }
+  
+  if (!isLeading) {
+    const leadCount = G.currentTrick[G.leadPlayer] ? G.currentTrick[G.leadPlayer].length : 1;
+    btn.textContent = `出牌 (${G.selectedCards.length}/${leadCount})`;
+  } else {
+    btn.textContent = `出牌 (${G.selectedCards.length}张)`;
+  }
+  
+  const valid = validatePlay(G.selectedCards, 0);
+  btn.disabled = !valid;
+}
+
+function validatePlay(cards, playerIdx) {
+  if (cards.length === 0) return false;
+  
+  const isLeading = G.currentTrick.every(c => c === null);
+  if (isLeading) {
+    return isValidLeadPlay(cards);
+  }
+  
+  // 跟牌：必须出与首家相同张数
+  const leadCards = G.currentTrick[G.leadPlayer];
+  if (!leadCards) return false;
+  
+  if (cards.length !== leadCards.length) return false;
+  
+  return isValidFollowPlay(cards, playerIdx, leadCards);
+}
+
+// ============================================================
+// 出牌类型识别
+// 返回 { type, pairs, minRank, maxRank, suit }
+// type: 'single' | 'pair' | 'tuoche2'(两连对) | 'tuoche3'(三连对) | 'invalid'
+// ============================================================
+// 判断一组点数值（升序）是否连续，A-2视为最小连对
+function isConsecutivePairs(vals) {
+  let normal = true;
+  for (let i = 0; i < vals.length - 1; i++) {
+    if (vals[i+1] - vals[i] !== 1) { normal = false; break; }
+  }
+  if (normal) return true;
+  // A(14)-2 特殊：把A视为1后检查
+  if (vals.includes(14) && vals.includes(2)) {
+    const remapped = vals.map(v => v === 14 ? 1 : v).sort((a,b)=>a-b);
+    let ok = true;
+    for (let i = 0; i < remapped.length - 1; i++) {
+      if (remapped[i+1] - remapped[i] !== 1) { ok = false; break; }
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+
+function analyzePlay(cards, trumpSuit, lvRank) {
+  if (!cards || cards.length === 0) return { type: 'invalid' };
+  const suit = effectiveSuit(cards[0], trumpSuit, lvRank);
+  // 必须同花色
+  if (!cards.every(c => effectiveSuit(c, trumpSuit, lvRank) === suit)) return { type: 'invalid' };
+
+  if (cards.length === 1) return { type: 'single', suit };
+
+  // 按「原始花色-面值」分组：不同花色相同面值不算一对
+  const groups = {};
+  for (const c of cards) {
+    const key = c.suit + '-' + c.rank;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(c);
+  }
+  const groupKeys = Object.keys(groups);
+
+  if (cards.length === 2) {
+    if (groupKeys.length === 1 && groups[groupKeys[0]].length === 2)
+      return { type: 'pair', suit, rank: cards[0].rank };
+    return { type: 'invalid' };
+  }
+
+  if (cards.length === 3) {
+    // 三同：严格同花色同面值（三大王或三小王，不能混）
+    if (groupKeys.length === 1 && groups[groupKeys[0]].length === 3)
+      return { type: 'triple', suit, rank: cards[0].rank };
+    return { type: 'invalid' };
+  }
+
+  // 偶数张≥4：拖车（N个连续对子，同花色同面值）
+  if (cards.length >= 4 && cards.length % 2 === 0) {
+    const pairCount = cards.length / 2;
+    if (groupKeys.length === pairCount && groupKeys.every(k => groups[k].length === 2)) {
+      const vals = groupKeys.map(k => RANK_VALUES[k.split('-')[1]]).sort((a,b)=>a-b);
+      if (isConsecutivePairs(vals)) {
+        return { type: 'tuoche', pairCount, suit, minRank: Math.min(...vals), maxRank: Math.max(...vals) };
+      }
+    }
+    return { type: 'invalid' };
+  }
+
+  return { type: 'multi', suit };
+}
+
+function isValidLeadPlay(cards) {
+  if (cards.length === 0) return false;
+  const lvRank = levelRankName();
+  const result = analyzePlay(cards, G.trumpSuit, lvRank);
+  if (result.type !== 'invalid') return true;
+
+  // 甩牌（浑甩）：多张同花色但不构成标准牌型
+  // 条件：该花色的 A/K/Q（非主）在其他三家手里均无
+  if (cards.length > 1) {
+    const suit = effectiveSuit(cards[0], G.trumpSuit, lvRank);
+    if (!cards.every(c => effectiveSuit(c, G.trumpSuit, lvRank) === suit)) return false;
+    if (suit === 'TRUMP') return false; // 主牌不能甩
+    // 检查其他三家
+    const bigRanks = ['A','K','Q'];
+    for (let p = 1; p < 4; p++) {
+      const hasBig = G.hands[p].some(c =>
+        c.suit === cards[0].suit &&
+        bigRanks.includes(c.rank) &&
+        !isTrump(c, G.trumpSuit, lvRank)
+      );
+      if (hasBig) return false; // 对方还有大牌，不能甩
+    }
+    return true; // 浑甩合法
+  }
+  return false;
+}
+
+function isValidFollowPlay(cards, playerIdx, leadCards) {
+  const lvRank = levelRankName();
+  const leadSuit = effectiveSuit(leadCards[0], G.trumpSuit, lvRank);
+  const hand = G.hands[playerIdx];
+  const requiredCount = leadCards.length;
+
+  if (cards.length !== requiredCount) return false;
+
+  const leadType = analyzePlay(leadCards, G.trumpSuit, lvRank);
+  const playType = analyzePlay(cards, G.trumpSuit, lvRank);
+
+  // 手里有多少该花色的牌
+  const suitInHand = hand.filter(c => effectiveSuit(c, G.trumpSuit, lvRank) === leadSuit).length;
+  const suitInPlayed = cards.filter(c => effectiveSuit(c, G.trumpSuit, lvRank) === leadSuit).length;
+  const mustPlaySuit = Math.min(suitInHand, requiredCount);
+
+  // 基本规则：能出多少该花色就出多少（首家出主时必须先跟主）
+  if (suitInPlayed < mustPlaySuit) return false;
+
+  // 额外检查：如果首家出的是主牌，跟牌中的非主牌不能超过手里缺主的部分
+  if (leadSuit === 'TRUMP') {
+    const trumpInHand   = hand.filter(c => effectiveSuit(c, G.trumpSuit, lvRank) === 'TRUMP').length;
+    const trumpInPlayed = cards.filter(c => effectiveSuit(c, G.trumpSuit, lvRank) === 'TRUMP').length;
+    const mustTrump     = Math.min(trumpInHand, requiredCount);
+    if (trumpInPlayed < mustTrump) return false; // 有主不出主
+  }
+
+  // ---- 拖车专项规则 ----
+  // 首家出了拖车(两连对/三连对)，手里有足够该花色的对子组成连对时，必须出拖车跟
+  if (leadType.type === 'tuoche') {
+    const pairCount = leadType.type === 'tuoche2' ? 2 : 3;
+    // 检查手里该花色有没有足够的拖车
+    const suitPairsInHand = findPairsOfSuit(hand, leadSuit, lvRank);
+    // 能组成的连对
+    const possibleTuoChe = findBestTuoChe(suitPairsInHand, pairCount);
+
+    if (possibleTuoChe) {
+      // 手里有拖车，出牌必须也是同类型拖车
+      if (playType.type !== 'tuoche' || playType.pairCount !== pairCount || playType.suit !== leadSuit) {
+        return false; // 有拖车不出拖车，非法
+      }
+    }
+    // 没有拖车的话，只要出够数量该花色牌就行（不要求连对）
+  }
+
+  return true;
+}
+
+// 找手牌中某花色的所有对子（返回 [{rank, val, cards:[]}] ）
+function findPairsOfSuit(hand, suit, lvRank) {
+  const groups = {};
+  hand.filter(c => effectiveSuit(c, G.trumpSuit, lvRank) === suit).forEach(c => {
+    const r = c.rank;
+    if (!groups[r]) groups[r] = [];
+    groups[r].push(c);
+  });
+  return Object.entries(groups)
+    .filter(([r, arr]) => arr.length >= 2)
+    .map(([r, arr]) => ({ rank: r, val: RANK_VALUES[r], cards: arr.slice(0,2) }))
+    .sort((a,b) => a.val - b.val);
+}
+
+// 从对子列表里找能组成 pairCount 连对的最大连对（从大到小找）
+function findBestTuoChe(pairs, pairCount) {
+  if (pairs.length < pairCount) return null;
+  for (let i = pairs.length - pairCount; i >= 0; i--) {
+    let consecutive = true;
+    for (let j = 0; j < pairCount - 1; j++) {
+      if (pairs[i+j+1].val - pairs[i+j].val !== 1) { consecutive = false; break; }
+    }
+    if (consecutive) {
+      return pairs.slice(i, i + pairCount).flatMap(p => p.cards);
+    }
+  }
+  return null;
+}
+
+// 找最小的拖车（从小到大找）
+function findSmallestTuoChe(pairs, pairCount) {
+  if (pairs.length < pairCount) return null;
+  for (let i = 0; i <= pairs.length - pairCount; i++) {
+    let consecutive = true;
+    for (let j = 0; j < pairCount - 1; j++) {
+      if (pairs[i+j+1].val - pairs[i+j].val !== 1) { consecutive = false; break; }
+    }
+    if (consecutive) {
+      return pairs.slice(i, i + pairCount).flatMap(p => p.cards);
+    }
+  }
+  return null;
+}
+
+function playSelected() {
+  if (G.selectedCards.length === 0) return;
+  if (!validatePlay(G.selectedCards, 0)) {
+    showMessage('出牌不合规则！');
+    return;
+  }
+  
+  playCards(0, G.selectedCards);
+  G.selectedCards = [];
+}
+
+function playCards(playerIdx, cards) {
+  // Remove from hand
+  cards.forEach(card => {
+    const idx = G.hands[playerIdx].findIndex(c => c.id === card.id);
+    if (idx >= 0) G.hands[playerIdx].splice(idx, 1);
+  });
+  
+  G.currentTrick[playerIdx] = cards;
+  
+  renderAllHands();
+  renderPlayArea();
+  
+  // Check if trick complete
+  const trickComplete = G.currentTrick.every(slot => slot !== null);
+  
+  if (trickComplete) {
+    setTimeout(() => resolveTrick(), 1000);
+  } else {
+    // Next player
+    G.currentPlayer = (playerIdx + 1) % 4;
+    showActionBar(G.currentPlayer === 0);
+    updateBadges();
+    
+    if (G.currentPlayer !== 0) {
+      setTimeout(() => aiPlay(), 600 + Math.random() * 400);
+    }
+  }
+}
+
+// 计算拖车的"力量"：用最小那张对子的power（连对必须整体更大才算赢）
+function tuochePower(cards, leadSuit, trumpSuit, lvRank) {
+  const type = analyzePlay(cards, trumpSuit, lvRank);
+  if (type.type === 'tuoche') {
+    // 连对必须是同花色且连续，取最小对的power
+    if (effectiveSuit(cards[0], trumpSuit, lvRank) !== leadSuit) return -1;
+    const minVal = Math.min(...cards.map(c => RANK_VALUES[c.rank]));
+    // 找minVal的那张
+    const minCard = cards.find(c => RANK_VALUES[c.rank] === minVal);
+    return cardPower(minCard, leadSuit, trumpSuit, lvRank) * 100 + type.minRank;
+  }
+  return -1;
+}
+
+function resolveTrick() {
+  // Find winner
+  const leadCards = G.currentTrick[G.leadPlayer];
+  const lvRank = levelRankName();
+  const leadSuit = effectiveSuit(leadCards[0], G.trumpSuit, lvRank);
+  const leadType = analyzePlay(leadCards, G.trumpSuit, lvRank);
+  const isTuoChe = leadType.type === 'tuoche';
+  
+  let winnerIdx = G.leadPlayer;
+  let winnerPower;
+  if (isTuoChe) {
+    winnerPower = tuochePower(leadCards, leadSuit, G.trumpSuit, lvRank);
+  } else if (leadType.type === 'triple') {
+    winnerPower = Math.max(...leadCards.map(c => cardPower(c, leadSuit, G.trumpSuit, lvRank)));
+  } else if (leadType.type === 'multi') {
+    winnerPower = Math.max(...leadCards.map(c => cardPower(c, leadSuit, G.trumpSuit, lvRank)));
+  } else {
+    winnerPower = cardPower(leadCards[0], leadSuit, G.trumpSuit, lvRank);
+  }
+  
+  for (let i = 0; i < 4; i++) {
+    if (i === G.leadPlayer) continue;
+    const played = G.currentTrick[i];
+    if (!played || played.length === 0) continue;
+    
+    let p;
+    if (isTuoChe) {
+      const playType = analyzePlay(played, G.trumpSuit, lvRank);
+      if (playType.type === leadType.type) {
+        p = tuochePower(played, leadSuit, G.trumpSuit, lvRank);
+      } else {
+        p = -1;
+      }
+    } else if (leadType.type === 'triple') {
+      const playType = analyzePlay(played, G.trumpSuit, lvRank);
+      if (playType.type === 'triple') {
+        // 取三张中最大那张的power代表整体
+        p = Math.max(...played.map(c => cardPower(c, leadSuit, G.trumpSuit, lvRank)));
+      } else {
+        p = -1;
+      }
+    } else if (leadType.type === 'multi') {
+      // 甩牌：只有主牌可以管，其他花色跟牌无法赢
+      const playSuit = effectiveSuit(played[0], G.trumpSuit, lvRank);
+      if (playSuit === 'TRUMP') {
+        // 主牌杀入，用主牌power比较
+        p = cardPower(played[0], 'TRUMP', G.trumpSuit, lvRank);
+      } else {
+        p = -1; // 非主牌无法管甩牌
+      }
+    } else {
+      // 单张/对子：跟的牌必须是同类型才能管
+      const playType2 = analyzePlay(played, G.trumpSuit, lvRank);
+      if (leadType.type === 'pair') {
+        // 首家出对子：跟的必须也是合法对子才能比大小
+        if (playType2.type === 'pair') {
+          p = cardPower(played[0], leadSuit, G.trumpSuit, lvRank);
+        } else {
+          p = -1; // 垫的两张不是对子，无法管
+        }
+      } else {
+        // 单张
+        p = cardPower(played[0], leadSuit, G.trumpSuit, lvRank);
+      }
+    }
+    if (p > winnerPower) {
+      winnerPower = p;
+      winnerIdx = i;
+    }
+  }
+  
+  G.trickWinner = winnerIdx;
+  G.lastTrick = [...G.currentTrick];
+  G.lastTrickWinner = winnerIdx;
+  
+  // 统计本轮所有牌里的分牌（5/10/K）
+  let trickScore = 0;
+  for (let i = 0; i < 4; i++) {
+    const cards = G.currentTrick[i];
+    if (!cards) continue;
+    cards.forEach(card => {
+      if (SCORE_CARDS[card.rank]) trickScore += SCORE_CARDS[card.rank];
+    });
+  }
+
+  // 只有台下（防守方）赢才记分——台上赢的分不算
+  const winnerIsEnemy = !G.onTable.includes(winnerIdx);
+  if (winnerIsEnemy) {
+    G.scores[winnerIdx] += trickScore;
+  }
+  // 台上赢的分直接丢弃（不积累），只关心台下能捡多少
+
+  const winnerName = G.playerNames[winnerIdx];
+  // 提示：显示出牌类型，不以分数为主
+  const typeLabel = {
+    'single':'单张','pair':'对子','triple':'三同',
+    'tuoche':'拖车','multi':'甩牌'
+  };
+  const lbl = typeLabel[leadType.type] || '';
+  if (trickScore > 0 && winnerIsEnemy) {
+    showMessage(`${winnerName} 赢得${lbl}，捡到 ${trickScore} 分！`, 1800);
+  } else if (trickScore > 0 && !winnerIsEnemy) {
+    showMessage(`${winnerName} 赢得${lbl}，压住 ${trickScore} 分`, 1400);
+  }
+  // 无分牌时不显示消息，保持流畅
+  
+  G.trickCount++;
+  G.currentTrick = [null, null, null, null];
+  G.currentPlayer = winnerIdx;
+  G.leadPlayer = winnerIdx;
+  
+  updateScoreDisplay();
+  
+  // Check if round over
+  const handsEmpty = G.hands.every(h => h.length === 0);
+  if (handsEmpty) {
+    setTimeout(() => endRound(), 1200);
+    return;
+  }
+  
+  renderAllHands();
+  renderPlayArea();
+  updateBadges();
+  showActionBar(G.currentPlayer === 0);
+
+  // 显示"上回合"按钮
+  const ltBtn = document.getElementById('btn-last-trick');
+  if (ltBtn && G.lastTrick) ltBtn.style.display = '';
+
+  if (G.currentPlayer !== 0) {
+    setTimeout(() => aiPlay(), 800);
+  }
+}
+
+function toggleStrategyPanel() {
+  const panel = document.getElementById('strategy-panel');
+  panel.classList.toggle('show');
+}
+
+function setStrategy(s) {
+  G.strategy = s;
+  const hints = {
+    auto:       '根据局势自动决策',
+    score:      '积极出大牌攒分，对家垫分配合',
+    koudi:      '保留王牌，等最后一轮抠底',
+    anti_koudi: '出主压制，防止对方抠底',
+    anti_score: '堵截对方大牌，不让对方攒分'
+  };
+  const labels = {
+    auto:'🤖 自动', score:'💰 攒分为主',
+    koudi:'🃏 扣底优先', anti_koudi:'🛡 不让扣底', anti_score:'🔒 不让攒分'
+  };
+  ['auto','score','koudi','anti_koudi','anti_score'].forEach(id => {
+    const btn = document.getElementById('sp-' + id);
+    if (btn) btn.classList.toggle('active', id === s);
+  });
+  const hint = document.getElementById('sp-hint');
+  if (hint) hint.textContent = hints[s] || '';
+  showMessage(`策略：${labels[s]}`, 1200);
+}
+
+function updateStrategyPanel() {
+  const panel = document.getElementById('strategy-panel');
+  if (!panel) return;
+  if (G.phase === 'play') {
+    panel.classList.add('show');
+    setStrategy(G.strategy); // refresh active state
+  } else {
+    panel.classList.remove('show');
+  }
+}
+
+function showLastTrick() {
+  if (!G.lastTrick) return;
+  const overlay = document.getElementById('last-trick-overlay');
+  const rows = document.getElementById('last-trick-rows');
+  rows.innerHTML = '';
+
+  const positions = ['bottom','right','top','left'];
+  const names = G.playerNames;
+  const wIdx = G.lastTrickWinner;
+  const lvRank = levelRankName();
+
+  // 计算每个人出的分
+  G.lastTrick.forEach((cards, i) => {
+    if (!cards) return;
+    const row = document.createElement('div');
+    row.className = 'last-trick-row';
+
+    const nm = document.createElement('div');
+    nm.className = 'lt-player-name' + (i === wIdx ? ' winner' : '');
+    nm.textContent = names[i];
+    row.appendChild(nm);
+
+    const cardWrap = document.createElement('div');
+    cardWrap.className = 'lt-cards';
+    cards.forEach(card => {
+      cardWrap.appendChild(makeRevealCard(card));
+    });
+    row.appendChild(cardWrap);
+
+    // 分牌统计
+    let sc = 0;
+    cards.forEach(c => { if(SCORE_CARDS[c.rank]) sc += SCORE_CARDS[c.rank]; });
+    if (sc > 0) {
+      const s = document.createElement('span');
+      s.className = 'lt-score';
+      s.textContent = '+' + sc;
+      row.appendChild(s);
+    }
+
+    if (i === wIdx) {
+      const badge = document.createElement('span');
+      badge.className = 'lt-winner-badge';
+      badge.textContent = '赢牌';
+      row.appendChild(badge);
+    }
+
+    rows.appendChild(row);
+  });
+
+  overlay.classList.add('show');
+}
+
+function endRound() {
+  // Add bottom card score to winner of last trick if they're enemy
+  let bottomScore = 0;
+  G.bottomCards.forEach(card => {
+    if (SCORE_CARDS[card.rank]) bottomScore += SCORE_CARDS[card.rank];
+  });
+  
+  // Check if last trick winner is enemy (抠底)
+  const lastWinner = G.lastTrickWinner;
+  const isEnemy = !G.onTable.includes(lastWinner);
+  
+  // Calculate enemy total score
+  let enemyScore = 0;
+  for (let p = 0; p < 4; p++) {
+    if (!G.onTable.includes(p)) {
+      enemyScore += G.scores[p];
+    }
+  }
+  
+  // 抠底判断：最后一轮台下方出了王（对大王/对小王/三张王），且赢下这一轮
+  const lvRankNow = levelRankName();
+  const lastLeadCards = G.lastTrick ? G.lastTrick[G.lastTrickWinner] : null;
+  const lastLeadType  = lastLeadCards ? analyzePlay(lastLeadCards, G.trumpSuit, lvRankNow) : null;
+  const lastWasSwipe  = lastLeadType && lastLeadType.type === 'multi';
+  const lastTrickCards = G.lastTrick ? G.lastTrick.flat().filter(Boolean) : [];
+
+  // 抠底条件：最后一轮有王出现、不是甩牌、赢者是台下
+  const hasKouDi = !lastWasSwipe && isEnemy && lastTrickCards.some(c => isJoker(c));
+
+  // 升级计算：底牌里的王 + 台下玩家最后一轮出的王（双扣加倍）
+  if (hasKouDi) {
+    // 底牌中的王
+    const bjInBottom2 = G.bottomCards.filter(c => c.rank === 'BJ').length;
+    const sjInBottom2 = G.bottomCards.filter(c => c.rank === 'SJ').length;
+    // 台下玩家最后一轮出的王（双扣时额外算）
+    let bjPlayed = 0, sjPlayed = 0;
+    for (let pi = 0; pi < 4; pi++) {
+      if (!G.onTable.includes(pi) && G.lastTrick && G.lastTrick[pi]) {
+        bjPlayed += G.lastTrick[pi].filter(c => c.rank === 'BJ').length;
+        sjPlayed += G.lastTrick[pi].filter(c => c.rank === 'SJ').length;
+      }
+    }
+    // 双扣：出的王也算进倍数（底牌王+出的王）
+    const totalBj = bjInBottom2 + bjPlayed;
+    const totalSj = sjInBottom2 + sjPlayed;
+    // 不再用倍数，抠底底牌分直接加入（不乘）
+    // 升级数在 showResultScreen 里算（大王+3，小王+2）
+    showMessage(`抠底！台下上台`, 2500);
+  }
+  
+  if (isEnemy) {
+    enemyScore += bottomScore;
+  }
+  
+  renderPlayArea(true);
+  
+  setTimeout(() => {
+    showResultScreen(enemyScore, bottomScore, hasKouDi && isEnemy);
+  }, 1500);
+}
+
+// ============================================================
+// SCORING & LEVEL UP
+// ============================================================
+
+function showResultScreen(enemyScore, bottomBonus, kouDi) {
+  document.getElementById('screen-game').classList.remove('active');
+  document.getElementById('screen-result').classList.add('active');
+
+  const isPlayerOnTable = G.onTable.includes(0);
+  // 台上队：[zhuangjia, 对家]；台下队：其余两人
+  const tableTeam  = G.onTable;        // 两人index
+  const enemyTeam  = [0,1,2,3].filter(i => !G.onTable.includes(i));
+
+  // 底牌里大王/小王数（用于抠底升级计算）
+  const bjInBottom = G.bottomCards.filter(c => c.rank === 'BJ').length;
+  const sjInBottom = G.bottomCards.filter(c => c.rank === 'SJ').length;
+
+  let resultText = '';
+  let tableUp = 0;   // 台上升几级
+  let enemyUp = 0;   // 台下（上台后）升几级
+  let tableWins = false;
+
+  if (kouDi) {
+    // 抠底升级：底牌里的王 + 台下最后一轮出的王
+    let bjLastPlayed = 0, sjLastPlayed = 0;
+    for (let pi = 0; pi < 4; pi++) {
+      if (!G.onTable.includes(pi) && G.lastTrick && G.lastTrick[pi]) {
+        bjLastPlayed += G.lastTrick[pi].filter(c => c.rank === 'BJ').length;
+        sjLastPlayed += G.lastTrick[pi].filter(c => c.rank === 'SJ').length;
+      }
+    }
+    const totalBjUp = bjInBottom + bjLastPlayed;
+    const totalSjUp = sjInBottom + sjLastPlayed;
+    enemyUp = totalBjUp * 3 + totalSjUp * 2;
+    tableWins = false;
+    resultText = `抠底！台下上台${enemyUp > 0 ? '，升 ' + enemyUp + ' 级' : ''}！`;
+  } else if (enemyScore >= 120) {
+    // 破台：台下赢，上台，不升级
+    tableWins = false;
+    enemyUp = 0;
+    resultText = `台下攒够 ${enemyScore} 分，破台上台！级别不变，从原来继续打`;
+  } else if (enemyScore === 0) {
+    // 光：台上升3级，继续坐庄
+    tableWins = true;
+    tableUp = 3;
+    resultText = `光！台下得0分，台上升 3 级！`;
+  } else {
+    // 台下>0且<120：台上守住，升1级
+    tableWins = true;
+    tableUp = 1;
+    resultText = `台下得 ${enemyScore} 分，台上升 1 级守住！`;
+  }
+
+  // 应用升级
+  if (tableWins) {
+    // 台上两人升级
+    tableTeam.forEach(i => {
+      G.levels[i] = Math.min(G.levels[i] + tableUp, 12);
+    });
+    // 台上继续坐庄，下局打台上庄家当前级别
+    // 台上守住：对家轮换扣底（zhuangjia 换成对家）
+    G.nextZhuangjia = (G.zhuangjia + 2) % 4;
+    G.nextRoundLevel = G.levels[G.nextZhuangjia];
+  } else {
+    // 台下上台后升级
+    enemyTeam.forEach(i => {
+      G.levels[i] = Math.min(G.levels[i] + enemyUp, 12);
+    });
+    // 台下上台，新台上第一个扣底
+    G.nextZhuangjia = enemyTeam[0];
+    G.nextRoundLevel = G.levels[enemyTeam[0]];
+    G.onTable = enemyTeam;
+  }
+
+  const playerWins = tableWins ? isPlayerOnTable : !isPlayerOnTable;
+  document.getElementById('result-title').textContent = playerWins ? '胜利！' : '下台！';
+  document.getElementById('result-title').className = 'result-title ' + (playerWins ? 'win' : 'lose');
+  document.getElementById('result-detail').textContent = resultText;
+  document.getElementById('result-level-us').textContent = LEVEL_NAMES[G.levels[0]];
+  document.getElementById('result-level-them').textContent = LEVEL_NAMES[G.levels[1]];
+}
+
+// ============================================================
+// AI LOGIC — 有策略的出牌
+// ============================================================
+
+function aiPlay() {
+  if (G.phase !== 'play' || G.currentPlayer === 0) return;
+  G.aiThinking = true;
+  
+  const p = G.currentPlayer;
+  const hand = G.hands[p];
+  if (!hand || hand.length === 0) { G.aiThinking = false; return; }
+  
+  const isLeading = G.currentTrick.every(c => c === null);
+  let chosenCards;
+  
+  if (isLeading) {
+    chosenCards = aiChooseLead(p);
+  } else {
+    chosenCards = aiChooseFollow(p);
+  }
+  
+  G.aiThinking = false;
+  playCards(p, chosenCards);
+}
+
+// ---- 辅助：找手牌中的对子（同花色同点） ----
+function findPairsInHand(hand) {
+  const groups = {};
+  hand.forEach(c => {
+    const key = effectiveSuit(c, G.trumpSuit, levelRankName()) + '-' + c.rank;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(c);
+  });
+  return Object.values(groups).filter(g => g.length >= 2);
+}
+
+// ---- 辅助：找拖车（连续两个对子，同花色） ----
+function findTuoCheInHand(hand) {
+  // 找最长的拖车（任意N个连续对子，含A-2），非主牌优先
+  const pairs = findPairsInHand(hand);
+  const nonTrumpPairs = pairs.filter(p =>
+    effectiveSuit(p[0], G.trumpSuit, levelRankName()) !== 'TRUMP'
+  );
+
+  let best = null;
+  let bestLen = 1;
+
+  // 按花色分组，在每个花色里找最长连续对子
+  const bySuit = {};
+  nonTrumpPairs.forEach(pair => {
+    const s = effectiveSuit(pair[0], G.trumpSuit, levelRankName());
+    if (!bySuit[s]) bySuit[s] = [];
+    bySuit[s].push(pair);
+  });
+
+  Object.values(bySuit).forEach(suitPairs => {
+    suitPairs.sort((a,b) => RANK_VALUES[a[0].rank] - RANK_VALUES[b[0].rank]);
+    // 滑动窗口找最长连续（含A-2）
+    for (let start = 0; start < suitPairs.length; start++) {
+      let chain = [suitPairs[start]];
+      for (let j = start+1; j < suitPairs.length; j++) {
+        const prev = chain[chain.length-1];
+        const cur  = suitPairs[j];
+        const rv = RANK_VALUES[cur[0].rank];
+        const pv = RANK_VALUES[prev[0].rank];
+        // 普通连续 或 A(14)接2(after全部)
+        const isNext = rv - pv === 1 ||
+          (pv === 14 && rv === 2) || // 极端: A后接2 (A在前)
+          (pv === 2 && rv === 14);   // 2前接A (2在前面检查)
+        if (rv - pv === 1) {
+          chain.push(cur);
+        } else {
+          break;
+        }
+      }
+      // 特殊：检查当前链里有没有A，以及有没有2，组成A-2连对
+      // 简化：对 A-2 单独处理
+      const hasA = suitPairs.some(p => p[0].rank === 'A');
+      const has2 = suitPairs.some(p => p[0].rank === '2');
+      if (hasA && has2 && chain.length === 1) {
+        const aP = suitPairs.find(p => p[0].rank === 'A');
+        const tP = suitPairs.find(p => p[0].rank === '2');
+        if (aP && tP) {
+          const a2chain = [tP, aP]; // 2, A (2最小)
+          if (a2chain.length > bestLen) { best = a2chain.flatMap(p=>p); bestLen = a2chain.length; }
+        }
+      }
+      if (chain.length > bestLen) {
+        best = chain.flatMap(p => p);
+        bestLen = chain.length;
+      }
+    }
+  });
+
+  return best; // null or cards array (2N张)
+}
+
+// ---- 辅助：某花色在手牌中的A/K情况 ----
+function hasOnlySafeLead(hand, suit) {
+  // 该花色里有没有对方没法管的牌（最高点）
+  const suitCards = hand.filter(c =>
+    c.suit === suit && !isTrump(c, G.trumpSuit, levelRankName())
+  ).sort((a,b) => RANK_VALUES[b.rank] - RANK_VALUES[a.rank]);
+  return suitCards;
+}
+
+// ================================================================
+// 出牌策略（首家）
+// 核心目标：防止对家升级/上台
+//   台上：压分夺牌权，调主消耗对方主牌
+//   台下：配合对家攒分，一方明大一方垫分，让对家出牌权
+// ================================================================
+function aiChooseLead(p) {
+  const hand = G.hands[p];
+  const isAlly = G.onTable.includes(p);
+  const lvRank = levelRankName();
+  const allyIdx = (p + 2) % 4;
+  const allyHand = G.hands[allyIdx] || [];
+
+  // 策略参数：从玩家视角出发
+  // 如果 p 或 allyIdx 是0（玩家），用 G.strategy；否则用 AI 默认 auto
+  const myStrategy = (p === 0 || allyIdx === 0) ? G.strategy : 'auto';
+  const wantKoudi     = myStrategy === 'koudi';
+  const wantScore     = myStrategy === 'score';
+  const wantAntiKoudi = myStrategy === 'anti_koudi';
+  const wantAntiScore = myStrategy === 'anti_score';
+
+  const trumpCards    = hand.filter(c => isTrump(c, G.trumpSuit, lvRank));
+  const nonTrump      = hand.filter(c => !isTrump(c, G.trumpSuit, lvRank));
+  const tuoChe        = findTuoCheInHand(hand);
+  const nonTrumpPairs = findPairsInHand(hand).filter(
+    pair => effectiveSuit(pair[0], G.trumpSuit, lvRank) !== 'TRUMP'
+  );
+
+  // ★ 最后一把（手牌即将出完）：台下有对王/三王时优先全出（触发双扣）
+  const isLastTricks = hand.length <= 3; // 手牌剩3张以内视为最后阶段
+  if (isLastTricks && !isAlly) {
+    const bigJokers   = hand.filter(c => c.rank === 'BJ');
+    const smallJokers = hand.filter(c => c.rank === 'SJ');
+    // 三张大王 或 三张小王
+    if (bigJokers.length >= 3)   return bigJokers.slice(0, 3);
+    if (smallJokers.length >= 3) return smallJokers.slice(0, 3);
+    // 对大王 或 对小王
+    if (bigJokers.length >= 2)   return bigJokers.slice(0, 2);
+    if (smallJokers.length >= 2) return smallJokers.slice(0, 2);
+  }
+
+  const suitGroups = {};
+  nonTrump.forEach(c => {
+    if (!suitGroups[c.suit]) suitGroups[c.suit] = [];
+    suitGroups[c.suit].push(c);
+  });
+  Object.values(suitGroups).forEach(g => g.sort((a,b) => RANK_VALUES[b.rank]-RANK_VALUES[a.rank]));
+
+  const smallestTrump = () => trumpCards.length > 0
+    ? [trumpCards.slice().sort((a,b)=>cardPower(a,'TRUMP',G.trumpSuit,lvRank)-cardPower(b,'TRUMP',G.trumpSuit,lvRank))[0]]
+    : null;
+
+  if (isAlly) {
+    // ===== 台上：夺牌权，压分 =====
+
+    // 1. 有确定大的副牌（A，或打A级时K）优先出
+    for (const suit of Object.keys(suitGroups)) {
+      const g = suitGroups[suit];
+      const top = g[0];
+      if (top.rank === 'A') {
+        const aPair = nonTrumpPairs.find(pr => pr[0].rank==='A' && pr[0].suit===suit);
+        return aPair || [top];
+      }
+      if (lvRank === 'A' && top.rank === 'K') {
+        const kPair = nonTrumpPairs.find(pr => pr[0].rank==='K' && pr[0].suit===suit);
+        return kPair || [top];
+      }
+    }
+    // 2. 拖车锁牌权
+    if (tuoChe) return tuoChe;
+    // 3. 最高非主对子
+    if (nonTrumpPairs.length > 0)
+      return nonTrumpPairs.slice().sort((a,b)=>RANK_VALUES[b[0].rank]-RANK_VALUES[a[0].rank])[0];
+    // 4. 最高副牌单张
+    if (nonTrump.length > 0)
+      return [nonTrump.slice().sort((a,b)=>RANK_VALUES[b.rank]-RANK_VALUES[a.rank])[0]];
+    // 5. 不让扣底：出最大主牌消耗对方王
+    if (wantAntiKoudi && trumpCards.length > 0) {
+      const sorted = trumpCards.slice().sort((a,b)=>cardPower(b,'TRUMP',G.trumpSuit,lvRank)-cardPower(a,'TRUMP',G.trumpSuit,lvRank));
+      return [sorted[0]];
+    }
+    // 6. 不让攒分：出大对子堵截
+    if (wantAntiScore && nonTrumpPairs.length > 0)
+      return nonTrumpPairs.slice().sort((a,b)=>RANK_VALUES[b[0].rank]-RANK_VALUES[a[0].rank])[0];
+    // 7. 无副牌 → 调主（出最小主）
+    return smallestTrump() || [hand[0]];
+
+  } else {
+    // ===== 台下：配合对家攒分 =====
+
+    // 1. 对家已知缺某花色且有主牌 → 出该花色小牌让对家用主杀，拿下轮出牌权
+    for (const suit of Object.keys(suitGroups)) {
+      const allyHasThisSuit = allyHand.some(c => c.suit===suit && !isTrump(c,G.trumpSuit,lvRank));
+      const allyHasTrump    = allyHand.some(c => isTrump(c,G.trumpSuit,lvRank));
+      if (!allyHasThisSuit && allyHasTrump) {
+        const g = suitGroups[suit];
+        return [g[g.length-1]]; // 最小的，让对家杀
+      }
+    }
+    // 2. 拖车（对家可垫分）
+    if (tuoChe) return tuoChe;
+    // 3. 非主对子
+    if (nonTrumpPairs.length > 0)
+      return nonTrumpPairs.slice().sort((a,b)=>RANK_VALUES[b[0].rank]-RANK_VALUES[a[0].rank])[0];
+    // 4. 确定大的副牌（A，或对方已无AK）
+    for (const suit of Object.keys(suitGroups)) {
+      const g = suitGroups[suit];
+      const top = g[0];
+      if (top.rank === 'A') return [top];
+      const othersHaveAK = [0,1,2,3].filter(i=>i!==p).some(i=>
+        G.hands[i].some(c=>c.suit===suit&&(c.rank==='A'||c.rank==='K')&&!isTrump(c,G.trumpSuit,lvRank))
+      );
+      if (!othersHaveAK) return [top];
+    }
+    // 5. 最高副牌
+    if (nonTrump.length > 0)
+      return [nonTrump.slice().sort((a,b)=>RANK_VALUES[b.rank]-RANK_VALUES[a.rank])[0]];
+    // 6. 扣底：保留王牌，只出最小非王主牌
+    if (wantKoudi && trumpCards.length > 0) {
+      const nonWang = trumpCards.filter(c=>!isJoker(c))
+        .sort((a,b)=>cardPower(a,'TRUMP',G.trumpSuit,lvRank)-cardPower(b,'TRUMP',G.trumpSuit,lvRank));
+      if (nonWang.length > 0) return [nonWang[0]];
+    }
+    // 7. 攒分：积极出A
+    if (wantScore) {
+      for (const suit of Object.keys(suitGroups)) {
+        if (suitGroups[suit][0].rank === 'A') return [suitGroups[suit][0]];
+      }
+    }
+    // 8. 不让扣底：出最大主牌抢最后出牌权
+    if (wantAntiKoudi && trumpCards.length > 0) {
+      const sorted = trumpCards.slice().sort((a,b)=>cardPower(b,'TRUMP',G.trumpSuit,lvRank)-cardPower(a,'TRUMP',G.trumpSuit,lvRank));
+      return [sorted[0]];
+    }
+    // 9. 不让攒分：出大牌堵截
+    if (wantAntiScore) {
+      for (const suit of Object.keys(suitGroups)) {
+        const top = suitGroups[suit][0];
+        if (top.rank==='A'||top.rank==='K') return [top];
+      }
+    }
+    // 默认：出最小主调主
+    return smallestTrump() || [hand[0]];
+  }
+}
+
+function aiChooseFollow(p) {
+  const hand = G.hands[p];
+  const leadCards = G.currentTrick[G.leadPlayer];
+  if (!leadCards || hand.length === 0) return hand.slice(0, 1);
+
+  const lvRank      = levelRankName();
+  const leadSuit    = effectiveSuit(leadCards[0], G.trumpSuit, lvRank);
+  const requiredCount = Math.min(leadCards.length, hand.length);
+  const isAlly      = G.onTable.includes(p);
+  const allyIdx     = G.onTable.find(i => i !== p); // 对家
+
+  // 手牌中该花色的牌
+  const suitCards = hand.filter(c => effectiveSuit(c, G.trumpSuit, lvRank) === leadSuit);
+  const mustUseSuit = Math.min(suitCards.length, requiredCount);
+
+  // 当前赢家及其赢牌力度
+  let currentWinner = G.leadPlayer;
+  let currentPower  = cardPower(leadCards[0], leadSuit, G.trumpSuit, lvRank);
+  for (let i = 0; i < 4; i++) {
+    if (G.currentTrick[i] && i !== G.leadPlayer) {
+      const pw = cardPower(G.currentTrick[i][0], leadSuit, G.trumpSuit, lvRank);
+      if (pw > currentPower) { currentPower = pw; currentWinner = i; }
+    }
+  }
+  const allyWinning = G.onTable.includes(currentWinner); // 台上方正在赢
+
+  // ---- 选出该花色的牌 ----
+  const sortedSuit = [...suitCards].sort((a,b) =>
+    cardPower(b, leadSuit, G.trumpSuit, lvRank) - cardPower(a, leadSuit, G.trumpSuit, lvRank)
+  );
+
+  let chosen = [];
+
+  if (mustUseSuit > 0) {
+    const leadType = analyzePlay(leadCards, G.trumpSuit, lvRank);
+    const isTuoChePlay = leadType.type === 'tuoche';
+    const pairCount = leadType.pairCount || 2;
+
+    // 拖车：如果手里有能管的拖车，优先用它
+    if (isTuoChePlay) {
+      const suitPairs = findPairsOfSuit(hand, leadSuit, lvRank);
+      const myTuoChe = findBestTuoChe(suitPairs, pairCount);
+      if (myTuoChe) {
+        const myPow = tuochePower(myTuoChe, leadSuit, G.trumpSuit, lvRank);
+        const leadPow = tuochePower(leadCards, leadSuit, G.trumpSuit, lvRank);
+        if (myPow > leadPow && !allyWinning) {
+          // 有更大的拖车且没人赢 → 管上
+          chosen = myTuoChe;
+        } else if (isAlly && allyWinning) {
+          // 对家赢了，出最小拖车敷衍（保留大拖车）
+          const smallPairs = findPairsOfSuit(hand, leadSuit, lvRank);
+          const smallTC = findSmallestTuoChe(smallPairs, pairCount);
+          chosen = smallTC || myTuoChe;
+        } else {
+          // 没有更大的，出最小的拖车
+          const smallPairs = findPairsOfSuit(hand, leadSuit, lvRank);
+          const smallTC = findSmallestTuoChe(smallPairs, pairCount);
+          chosen = smallTC || myTuoChe;
+        }
+      } else {
+        // 没有拖车，出该花色的对子或单张凑数
+        chosen = sortedSuit.slice(sortedSuit.length - mustUseSuit);
+      }
+    } else if (isAlly) {
+      if (allyWinning && G.onTable.includes(currentWinner) && currentWinner !== p) {
+        // ★ 对家已经是赢家 → 出最小的该花色，把大牌留着
+        chosen = sortedSuit.slice(sortedSuit.length - mustUseSuit);
+      } else {
+        // 自己/对家没赢 → 尝试用能赢的最小牌接管牌权
+        const canBeat = sortedSuit.filter(c => cardPower(c, leadSuit, G.trumpSuit, lvRank) > currentPower);
+        if (canBeat.length >= mustUseSuit) {
+          chosen = canBeat.slice(canBeat.length - mustUseSuit);
+        } else {
+          chosen = sortedSuit.slice(sortedSuit.length - mustUseSuit);
+        }
+      }
+    } else {
+      // 台下（防守方）
+      if (allyWinning) {
+        chosen = sortedSuit.slice(sortedSuit.length - mustUseSuit);
+      } else {
+        const canBeat = sortedSuit.filter(c => cardPower(c, leadSuit, G.trumpSuit, lvRank) > currentPower);
+        if (canBeat.length >= mustUseSuit) {
+          chosen = canBeat.slice(canBeat.length - mustUseSuit);
+        } else {
+          chosen = sortedSuit.slice(sortedSuit.length - mustUseSuit);
+        }
+      }
+    }
+  }
+
+  // ---- 垫牌（不够该花色时补其他牌） ----
+  if (chosen.length < requiredCount) {
+    const remaining = requiredCount - chosen.length;
+    const usedIds   = new Set(chosen.map(c => c.id));
+    const others    = hand.filter(c =>
+      effectiveSuit(c, G.trumpSuit, lvRank) !== leadSuit && !usedIds.has(c.id)
+    );
+
+    const trumpOthers    = others.filter(c => isTrump(c, G.trumpSuit, lvRank));
+    const nonTrumpOthers = others.filter(c => !isTrump(c, G.trumpSuit, lvRank));
+    const scoreOthers    = others.filter(c => SCORE_CARDS[c.rank]);
+    const nonScoreOthers = others.filter(c => !SCORE_CARDS[c.rank] && !isTrump(c, G.trumpSuit, lvRank));
+
+    if (isAlly && allyWinning && currentWinner !== p) {
+      // ★★ 对家赢了这一轮 → 把手里的分牌垫给对家（5/10/K优先）
+      const byScore = [...scoreOthers, ...nonScoreOthers, ...trumpOthers];
+      chosen.push(...byScore.slice(0, remaining));
+    } else if (isAlly && !allyWinning) {
+      // 台上没人赢 → 先尝试用主牌杀进来
+      if (trumpOthers.length > 0) {
+        const st = [...trumpOthers].sort((a,b) =>
+          cardPower(b, leadSuit, G.trumpSuit, lvRank) - cardPower(a, leadSuit, G.trumpSuit, lvRank)
+        );
+        // 用最小的能赢的主
+        const winTrump = st.filter(c => cardPower(c, leadSuit, G.trumpSuit, lvRank) > currentPower);
+        if (winTrump.length >= remaining) {
+          chosen.push(...winTrump.slice(winTrump.length - remaining));
+        } else {
+          chosen.push(...st.slice(st.length - remaining)); // 打最小主
+        }
+      } else {
+        // 没有主 → 垫最小非分牌
+        const safeDump = [...nonScoreOthers, ...scoreOthers];
+        chosen.push(...safeDump.slice(0, remaining));
+      }
+    } else if (!isAlly) {
+      // 台下防守方垫牌
+      if (!allyWinning && trumpOthers.length > 0) {
+        // 台上赢着 → 用主牌杀
+        const st = [...trumpOthers].sort((a,b) =>
+          cardPower(b, leadSuit, G.trumpSuit, lvRank) - cardPower(a, leadSuit, G.trumpSuit, lvRank)
+        );
+        const winTrump = st.filter(c => cardPower(c, leadSuit, G.trumpSuit, lvRank) > currentPower);
+        if (winTrump.length >= remaining) {
+          chosen.push(...winTrump.slice(winTrump.length - remaining));
+        } else {
+          chosen.push(...nonScoreOthers.slice(0, remaining));
+          if (chosen.length < requiredCount) chosen.push(...st.slice(0, requiredCount - chosen.length));
+        }
+      } else {
+        // 对家（台下）赢了 → 垫分牌；否则垫最小
+        const myAllyWinning = !G.onTable.includes(currentWinner) && currentWinner === allyIdx;
+        if (myAllyWinning) {
+          chosen.push(...[...scoreOthers, ...nonScoreOthers].slice(0, remaining));
+        } else {
+          chosen.push(...[...nonScoreOthers, ...scoreOthers].slice(0, remaining));
+        }
+      }
+    } else {
+      chosen.push(...others.slice(0, remaining));
+    }
+  }
+
+  // 兜底：保证数量
+  if (chosen.length < requiredCount) {
+    const usedIds = new Set(chosen.map(c => c.id));
+    chosen.push(...hand.filter(c => !usedIds.has(c.id)).slice(0, requiredCount - chosen.length));
+  }
+
+  return chosen.slice(0, requiredCount);
+}
+
+function findPairs(hand) {
+  const counts = {};
+  hand.forEach(c => {
+    const key = `${c.suit}-${c.rank}`;
+    if (!counts[key]) counts[key] = [];
+    counts[key].push(c);
+  });
+  return Object.values(counts).filter(g => g.length >= 2).map(g => g.slice(0, 2));
+}
+
+// ============================================================
+// RENDERING
+// ============================================================
+
+function renderAllHands() {
+  renderHand(0);
+  renderSideHand(1, 'hand-right', 'count-right');
+  renderTopHand(2, 'hand-top', 'count-top');
+  renderSideHand(3, 'hand-left', 'count-left');
+}
+
+// 顶部横排牌背（全宽展开）
+function renderTopHand(playerIdx, containerId, countId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  const count = G.hands[playerIdx].length;
+  if (countId) document.getElementById(countId).textContent = count + '张';
+  if (count === 0) return;
+
+  // 可用宽度
+  const wrap = container.closest('.hand-top-wrap') || container;
+  const avail = (wrap.offsetWidth || window.innerWidth - 180);
+  const cardW = 26;
+  const total = Math.min(count, 50);
+  // 间距：让所有牌都能显示
+  const minGap = 2;
+  const maxGap = cardW + 2;
+  const neededWidth = cardW + (total - 1) * maxGap;
+  const gap = neededWidth <= avail ? maxGap : Math.max(minGap, (avail - cardW) / Math.max(total - 1, 1));
+
+  container.style.position = 'relative';
+  container.style.height = '38px';
+  container.style.width = (cardW + (total-1)*gap) + 'px';
+  container.style.display = 'block';
+  container.style.flexShrink = '0';
+
+  for (let i = 0; i < total; i++) {
+    const el = document.createElement('div');
+    el.className = 'card-back-h';
+    el.style.position = 'absolute';
+    el.style.left = (i * gap) + 'px';
+    el.style.top = '0';
+    container.appendChild(el);
+  }
+}
+
+// 左/右竖排牌背
+function renderSideHand(playerIdx, containerId, countId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  const count = G.hands[playerIdx].length;
+  if (countId) document.getElementById(countId).textContent = count;
+  if (count === 0) return;
+
+  const avail = container.offsetHeight || 280;
+  const cardH = 24;
+  const total = Math.min(count, 50);
+  const minGap = 1;
+  const maxGap = cardH + 1;
+  const neededH = cardH + (total - 1) * maxGap;
+  const gap = neededH <= avail ? maxGap : Math.max(minGap, (avail - cardH) / Math.max(total - 1, 1));
+
+  container.style.position = 'relative';
+  container.style.width = '36px';
+  container.style.height = (cardH + (total-1)*gap) + 'px';
+  container.style.maxHeight = '280px';
+
+  for (let i = 0; i < total; i++) {
+    const el = document.createElement('div');
+    el.className = 'card-back-v';
+    el.style.position = 'absolute';
+    el.style.top = (i * gap) + 'px';
+    el.style.left = '0';
+    container.appendChild(el);
+  }
+}
+
+function renderHand(playerIdx) {
+  const container = document.getElementById('hand-bottom');
+  container.innerHTML = '';
+  
+  const hand = G.hands[playerIdx];
+  const total = hand.length;
+  if (total === 0) return;
+
+  const countEl = document.getElementById('count-bottom');
+  if (countEl) countEl.textContent = total + '张';
+
+  // 卡牌宽度
+  const CW = 52;
+  // 可用宽度：父容器宽 - padding
+  const wrap = document.getElementById('player-hand-wrap');
+  const avail = (wrap ? wrap.offsetWidth : window.innerWidth) - 16;
+
+  // 每张牌最小露出宽度（让所有牌都可见）
+  const minStep = 14;  // 至少露出14px
+  const maxStep = CW - 2; // 最多露出整张牌
+  // 让总宽 = CW + (total-1)*step ≤ avail
+  const step = total > 1
+    ? Math.max(minStep, Math.min(maxStep, (avail - CW) / (total - 1)))
+    : 0;
+
+  const totalWidth = CW + (total - 1) * step;
+  container.style.width = totalWidth + 'px';
+  container.style.height = '120px';
+
+  hand.forEach((card, i) => {
+    const el = createCardElement(card, i);
+    el.style.left = (i * step) + 'px';
+    el.style.bottom = '0';
+    el.style.top = 'auto';
+    el.style.zIndex = i + 1;
+    el.dataset.cardId = card.id;
+    el.dataset.handIdx = i;
+
+    const isSelected = G.bottomSelected.some(c => c.id === card.id) ||
+                        G.selectedCards.some(c => c.id === card.id);
+    if (isSelected) el.classList.add('selected');
+
+    container.appendChild(el);
+  });
+
+  // 绑定滑动选牌事件（统一绑在容器上）
+  initSwipeSelection(container);
+}
+
+// ---- 滑动选牌逻辑 ----
+let _swipeActive = false;
+let _swipeMode = null; // 'select' | 'deselect'
+let _swipedIds = new Set();
+
+function initSwipeSelection(container) {
+  // 清除旧监听（通过替换节点克隆）
+  const old = container._swipeBound;
+  if (old) {
+    container.removeEventListener('pointerdown', old.down);
+    container.removeEventListener('pointermove', old.move);
+    window.removeEventListener('pointerup', old.up);
+  }
+
+  function getCardFromEvent(e) {
+    // 从事件坐标找到对应的card元素
+    const els = document.elementsFromPoint(e.clientX, e.clientY);
+    return els.find(el => el.classList && el.classList.contains('card') && el.dataset.cardId);
+  }
+
+  function toggleOne(el, forceMode) {
+    if (!el || !el.dataset.cardId) return;
+    const cardId = el.dataset.cardId;
+    if (_swipedIds.has(cardId)) return; // 本次滑动已处理过这张
+    _swipedIds.add(cardId);
+
+    const hand = G.hands[0];
+    const card = hand.find(c => c.id === cardId);
+    if (!card) return;
+
+    if (G.phase === 'discard_bottom') {
+      const idx = G.bottomSelected.findIndex(c => c.id === cardId);
+      if (forceMode === 'select' && idx < 0 && G.bottomSelected.length < 10) {
+        G.bottomSelected.push(card);
+        el.classList.add('selected');
+        updateBottomCardUI();
+      } else if (forceMode === 'deselect' && idx >= 0) {
+        G.bottomSelected.splice(idx, 1);
+        el.classList.remove('selected');
+        updateBottomCardUI();
+      }
+      return;
+    }
+
+    if (G.phase !== 'play' || G.currentPlayer !== 0 || G.aiThinking) return;
+
+    const selIdx = G.selectedCards.findIndex(c => c.id === cardId);
+    if (forceMode === 'select' && selIdx < 0) {
+      G.selectedCards.push(card);
+      el.classList.add('selected');
+    } else if (forceMode === 'deselect' && selIdx >= 0) {
+      G.selectedCards.splice(selIdx, 1);
+      el.classList.remove('selected');
+    }
+    updatePlayButton();
+  }
+
+  const onDown = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    const el = getCardFromEvent(e);
+    if (!el) return;
+    _swipeActive = true;
+    _swipedIds = new Set();
+    // 判断模式：如果这张牌已选中就deselect，否则select
+    const cardId = el.dataset.cardId;
+    const alreadySelected = G.selectedCards.some(c => c.id === cardId) ||
+                            G.bottomSelected.some(c => c.id === cardId);
+    _swipeMode = alreadySelected ? 'deselect' : 'select';
+    container.setPointerCapture && container.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    toggleOne(el, _swipeMode);
+    renderHand(0); // re-render to show updated z-indexes
+  };
+
+  const onMove = (e) => {
+    if (!_swipeActive) return;
+    e.preventDefault();
+    const el = getCardFromEvent(e);
+    if (el && el.dataset.cardId && !_swipedIds.has(el.dataset.cardId)) {
+      toggleOne(el, _swipeMode);
+    }
+  };
+
+  const onUp = () => {
+    _swipeActive = false;
+    _swipeMode = null;
+    _swipedIds = new Set();
+  };
+
+  container.addEventListener('pointerdown', onDown, { passive: false });
+  container.addEventListener('pointermove', onMove, { passive: false });
+  window.addEventListener('pointerup', onUp);
+  container._swipeBound = { down: onDown, move: onMove, up: onUp };
+}
+
+// renderHiddenHand replaced by renderTopHand / renderSideHand
+
+
+function createCardElement(card, idx) {
+  const el = document.createElement('div');
+  const isTr = isTrumpCard(card);
+  const isRed = card.suit === '♥' || card.suit === '♦';
+  
+  let classes = 'card';
+  if (isTr) classes += ' trump-card';
+  if (isRed) classes += ' red-card'; else classes += ' black-card';
+  if (isJoker(card)) classes += ' joker-card';
+  
+  el.className = classes;
+  
+  if (isJoker(card)) {
+    const isBig = card.rank === 'BJ';
+    el.innerHTML = `
+      <div class="card-corner"><span class="card-rank">${isBig ? '大' : '小'}</span><span class="card-suit">王</span></div>
+      <div class="card-center">${isBig ? '🃏' : '🃏'}</div>
+    `;
+    el.querySelector('.card-center').style.color = isBig ? '#cc2222' : '#333';
+  } else {
+    const suitColor = isRed ? 'var(--suit-red)' : 'var(--suit-black)';
+    const lvIndicator = card.rank === levelRankName() ? ' ★' : '';
+    el.innerHTML = `
+      <div class="card-corner"><span class="card-rank">${card.rank}</span><span class="card-suit">${card.suit}</span></div>
+      <div class="card-center" style="color:${suitColor}">${card.suit}</div>
+    `;
+    if (card.rank === levelRankName()) {
+      el.style.boxShadow = '0 0 8px rgba(201,168,76,0.6), 2px 4px 12px rgba(0,0,0,0.6)';
+    }
+  }
+  
+  return el;
+}
+
+function renderPlayedCard(card) {
+  const el = document.createElement('div');
+  const isTr = isTrumpCard(card);
+  const isRed = card.suit === '♥' || card.suit === '♦';
+  
+  let classes = 'played-card';
+  if (isTr) classes += ' trump-card';
+  if (isRed) classes += ' red-card'; else classes += ' black-card';
+  
+  el.className = classes;
+  
+  if (isJoker(card)) {
+    const isBig = card.rank === 'BJ';
+    el.innerHTML = `
+      <div class="card-corner"><span class="card-rank">${isBig ? '大王' : '小王'}</span></div>
+      <div class="card-center" style="color:${isBig ? 'red' : '#333'};font-size:18px">👑</div>
+    `;
+  } else {
+    const suitColor = isRed ? 'var(--suit-red)' : 'var(--suit-black)';
+    el.innerHTML = `
+      <div class="card-corner"><span class="card-rank">${card.rank}</span><span class="card-suit">${card.suit}</span></div>
+      <div class="card-center" style="color:${suitColor}">${card.suit}</div>
+    `;
+  }
+  
+  return el;
+}
+
+function renderPlayArea(showBottom = false) {
+  const positions = ['bottom', 'right', 'top', 'left'];
+  
+  positions.forEach((pos, playerIdx) => {
+    const container = document.getElementById(`played-cards-${pos}`);
+    container.innerHTML = '';
+    
+    const played = G.currentTrick[playerIdx];
+    if (played && played.length > 0) {
+      played.forEach(card => {
+        const el = renderPlayedCard(card);
+        container.appendChild(el);
+      });
+    }
+  });
+}
+
+function updateBadges() {
+  const positions = ['bottom', 'right', 'top', 'left'];
+  positions.forEach((pos, i) => {
+    const badge = document.getElementById(`badge-${pos}`);
+    badge.className = 'player-badge';
+    
+    if (G.onTable.includes(i)) badge.classList.add('on-table');
+    if (G.currentPlayer === i && G.phase === 'play') badge.classList.add('active-turn');
+    
+    document.getElementById(`level-${pos}`).textContent = LEVEL_NAMES[G.levels[i]];
+  });
+  
+  // Team labels
+  if (G.onTable.includes(0)) {
+    document.getElementById('team-bottom').textContent = '台上';
+    document.getElementById('team-top').textContent = '台上';
+  } else {
+    document.getElementById('team-bottom').textContent = '台下';
+    document.getElementById('team-top').textContent = '台上';
+  }
+}
+
+function updateScoreDisplay() {
+  // 只统计台下（防守方）捡到的分
+  let enemyScore = 0;
+  for (let p = 0; p < 4; p++) {
+    if (!G.onTable.includes(p)) enemyScore += G.scores[p];
+  }
+
+  document.getElementById('score-display').textContent = enemyScore;
+
+  const playerIsEnemy = !G.onTable.includes(0);
+  if (playerIsEnemy) {
+    // 玩家是台下
+    let myEnemyScore = G.scores[0]; // 玩家自己捡的分
+    let partnerEnemyScore = G.scores[(G.onTable.indexOf(0) === -1)
+      ? (G.onTable.includes(2) ? 0 : G.scores[2])
+      : 0];
+    document.getElementById('score-us').textContent = enemyScore;
+    document.getElementById('score-them').textContent = '—';
+    document.getElementById('score-box-us').querySelector('.score-label').textContent = '台下已捡分';
+    document.getElementById('score-box-them').querySelector('.score-label').textContent = '目标120分';
+  } else {
+    // 玩家是台上
+    document.getElementById('score-us').textContent = '—';
+    document.getElementById('score-them').textContent = enemyScore;
+    document.getElementById('score-box-us').querySelector('.score-label').textContent = '台上（不记分）';
+    document.getElementById('score-box-them').querySelector('.score-label').textContent = '台下已捡分';
+  }
+}
+
+function updateUI() {
+  renderAllHands();
+  renderPlayArea();
+  updateBadges();
+  updateScoreDisplay();
+  
+  document.getElementById('current-level-display').textContent = LEVEL_NAMES[G.currentLevel];
+  document.getElementById('trump-suit-display').textContent = G.trumpSuit || '?';
+  
+  if (G.trumpSuit) {
+    const isRed = G.trumpSuit === '♥' || G.trumpSuit === '♦';
+    document.getElementById('trump-suit-display').style.color = isRed ? '#ff6666' : '#88ccff';
+  }
+}
+
+function showActionBar(show) {
+  const bar = document.getElementById('action-bar');
+  bar.style.display = show ? 'flex' : 'none';
+  if (!show) {
+    G.selectedCards = [];
+  } else {
+    // 显示跟牌提示
+    const isLeading = G.currentTrick.every(c => c === null);
+    const btn = document.getElementById('btn-play');
+    if (!isLeading && G.currentTrick[G.leadPlayer]) {
+      const leadCount = G.currentTrick[G.leadPlayer].length;
+      const leadSuitName = (() => {
+        const lc = G.currentTrick[G.leadPlayer][0];
+        const es = effectiveSuit(lc, G.trumpSuit, levelRankName());
+        return es === 'TRUMP' ? '主牌' : (SUIT_NAMES[es] || es);
+      })();
+      // 计算玩家手里有几张同花色（提示必须跟几张）
+      const lc0 = G.currentTrick[G.leadPlayer][0];
+      const lSuit = effectiveSuit(lc0, G.trumpSuit, levelRankName());
+      const suitCount = G.hands[0].filter(c => effectiveSuit(c, G.trumpSuit, levelRankName()) === lSuit).length;
+      const mustFollow = Math.min(suitCount, leadCount);
+      const hint = mustFollow > 0
+        ? `必须跟 ${mustFollow} 张${leadSuitName}，共出 ${leadCount} 张`
+        : `无${leadSuitName}，可垫任意 ${leadCount} 张`;
+      showMessage(hint, 2000);
+    }
+    updatePlayButton();
+  }
+}
+
+function updatePhaseIndicator(text) {
+  document.getElementById('phase-indicator').textContent = text;
+}
+
+function showMessage(text, duration = 2000) {
+  const overlay = document.getElementById('msg-overlay');
+  const popup = document.createElement('div');
+  popup.className = 'msg-popup';
+  popup.textContent = text;
+  overlay.innerHTML = '';
+  overlay.appendChild(popup);
+  setTimeout(() => { if (overlay.contains(popup)) overlay.removeChild(popup); }, duration);
+}
+
+// ============================================================
+// GAME FLOW
+// ============================================================
+
+function startGame() {
+  document.getElementById('screen-start').classList.remove('active');
+  document.getElementById('screen-game').classList.add('active');
+  
+  initGame();
+  dealCards();
+  updateUI();
+  
+  dealCardsAnimated(() => {
+    setTimeout(() => startTrumpDeclarePhase(), 300);
+  });
+}
+
+function nextRound() {
+  const savedLevels        = [...G.levels];
+  const savedOnTable       = [...G.onTable];
+  const savedNextLevel     = G.nextRoundLevel ?? 0;
+  const savedNextZhuangjia = G.nextZhuangjia;
+
+  document.getElementById('screen-result').classList.remove('active');
+  document.getElementById('screen-game').classList.add('active');
+  
+  G.roundNumber++;
+  initGame();
+  G.levels       = savedLevels;
+  G.onTable      = savedOnTable;
+  G.currentLevel = savedNextLevel;
+  // 恢复轮换后的庄家（扣底人）
+  if (savedNextZhuangjia !== undefined) G.zhuangjia = savedNextZhuangjia;
+  
+  dealCards();
+  updateUI();
+  
+  dealCardsAnimated(() => {
+    setTimeout(() => startTrumpDeclarePhase(), 300);
+  });
+}
+
+function clearSelection() {
+  G.selectedCards = [];
+  renderHand(0);
+}
+
+// Window resize handler
+window.addEventListener('resize', () => {
+  if (G.phase === 'play' || G.phase === 'discard_bottom') {
+    renderHand(0);
+  }
+});
+
+// Start with start screen
+window.addEventListener('load', () => {
+  document.getElementById('screen-start').classList.add('active');
+});
+</script>
+</body>
+</html>
